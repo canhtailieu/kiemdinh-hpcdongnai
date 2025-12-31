@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Thiết bị đo đếm điện năng – Danh mục & Kế hoạch</title>
+
+  <!-- XLSX để import/export Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f6f8fb;--card:#fff;--text:#0f172a;--muted:#667085;--accent:#4f46e5;
+      --ok:#16a34a;--warn:#ea580c;--bad:#dc2626;
+      --line:#e6e8ee;--grid:#edf1f6;--shadow:0 10px 30px rgba(2,8,23,.06);
+
+      --sb:#0b1220; --sb2:#0f1b2d; --sbText:#e5e7eb; --sbMuted:#9aa8c2;
+      --sbItem:rgba(255,255,255,.045);
+      --sbItemHover:rgba(79,70,229,.22);
+      --sbItemActive:rgba(79,70,229,.46);
+      --sbStroke:rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:var(--bg);color:var(--text)
+    }
+    a{color:inherit;text-decoration:none}
+    .layout{display:flex;min-height:100vh}
+
+    /* ===== Sidebar (chuẩn CCDC) ===== */
+    .sidebar{
+      width:290px;background:linear-gradient(180deg,var(--sb),var(--sb2));
+      color:#fff;position:fixed;inset:0 auto 0 0;
+      padding:12px;overflow:auto
+    }
+    .brand{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 10px 12px;border-bottom:1px solid var(--sbStroke);margin-bottom:10px
+    }
+    .brand .logo{
+      width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.10);
+      display:grid;place-items:center;font-weight:800;font-size:16px;
+    }
+    .brand .t{font-weight:800;letter-spacing:.2px;font-size:14px;line-height:1.2}
+    .brand .sb-sub{font-size:11px;color:rgba(154,168,194,.9);margin-top:2px}
+
+    .sb-group{
+      font-size:11px;color:rgba(154,168,194,.95);
+      margin:12px 0 8px;padding:0 6px;
+      letter-spacing:.25px;text-transform:uppercase;
+    }
+    .sb-item{
+      display:flex;align-items:center;gap:10px;
+      text-decoration:none;color:rgba(229,231,235,.92);
+      background:var(--sbItem);
+      padding:9px 10px;border-radius:12px;margin-bottom:6px;
+      border:1px solid transparent;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+      cursor:pointer;
+    }
+    .sb-item:hover{background:var(--sbItemHover);border-color:rgba(79,70,229,.22);transform:translateY(-1px)}
+    .sb-item.active{background:var(--sbItemActive);border-color:rgba(79,70,229,.25);color:#fff}
+    .sb-ico{
+      width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);
+      display:grid;place-items:center;font-size:12px;flex:0 0 20px;
+    }
+    .sb-label{font-weight:650;font-size:13px;letter-spacing:.1px}
+    .sb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+    .caret{
+      width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;
+      border-top:8px solid rgba(148,163,184,.95);transition:transform .18s ease;
+      opacity:.95
+    }
+    .caret.open{transform:rotate(180deg)}
+
+    /* ===== Submenu inside sidebar ===== */
+    .sub-wrap{margin:-2px 0 10px 0;padding-left:30px;display:none}
+    .sub-wrap.open{display:block}
+    .unit-item{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:7px 10px;border-radius:10px;
+      background:rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.05);
+      color:rgba(229,231,235,.9);
+      cursor:pointer;font-size:12.5px;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+      margin:6px 0 0;
+    }
+    .unit-item:hover{background:rgba(79,70,229,.20);border-color:rgba(79,70,229,.20);transform:translateY(-1px)}
+    .unit-item.active{background:rgba(79,70,229,.42);border-color:rgba(79,70,229,.35);color:#fff}
+    .unit-name{font-weight:650;letter-spacing:.15px}
+    .badge{
+      font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;
+      background:rgba(255,255,255,.14);color:#fff;white-space:nowrap
+    }
+
+    /* ===== CCDC dropdown ===== */
+    .ccdc-wrap{
+      border-radius:12px;overflow:hidden;margin-top:10px;
+      background:rgba(255,255,255,.035);
+      border:1px solid rgba(255,255,255,.04);
+    }
+    .ccdc-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:8px 10px;background:rgba(255,255,255,.055);
+      cursor:pointer;user-select:none;transition:background .15s ease;
+    }
+    .ccdc-head:hover{background:rgba(255,255,255,.07)}
+    .ccdc-head .left{
+      display:flex;align-items:center;gap:8px;font-weight:700;
+      color:rgba(229,231,235,.92);letter-spacing:.15px;font-size:13px;
+    }
+    .ccdc-head .caret2{
+      width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;
+      border-top:8px solid rgba(148,163,184,.95);transition:transform .18s ease;
+    }
+    .ccdc-head.open .caret2{transform:rotate(180deg)}
+    .ccdc-body{padding:6px 8px 8px;display:none}
+    .ccdc-body.open{display:block}
+    .unit-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+
+    /* ===== Content ===== */
+    .content{margin-left:290px;width:calc(100% - 290px);padding:16px 18px 40px}
+    header{
+      position:sticky;top:0;z-index:10;
+      background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+      padding:14px 16px;margin-bottom:12px
+    }
+    .topbar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+    h1{margin:0;font-size:clamp(18px,2vw,22px);color:#1e293b}
+    .sub{color:var(--muted);font-size:12px;margin-top:6px}
+
+    .searchbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .searchbar input{min-width:280px;flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+
+    button{border:0;border-radius:10px;padding:10px 14px;font-weight:900;cursor:pointer}
+    .b1{background:var(--accent);color:#fff}
+    .b2{background:#eef1f6;color:#0f172a}
+    .b3{background:#f7f8fb}
+    .bDanger{background:#fee2e2;color:#7f1d1d}
+    .bOk{background:#dcfce7;color:#14532d}
+    .bWarn{background:#ffedd5;color:#7c2d12}
+
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin:12px 0}
+    .card .body{padding:18px}
+    .help{font-size:12px;color:var(--muted)}
+    .hide{display:none!important}
+
+    /* ===== Table ===== */
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+    table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px;min-width:1400px}
+    thead th{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line)}
+    th,td{
+      padding:10px 10px;vertical-align:top;color:#0f172a;
+      border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);
+      white-space:normal;word-break:break-word
+    }
+    thead th:first-child, tbody td:first-child{border-left:1px solid var(--grid)}
+    tbody tr:nth-child(odd){background:#fafcff}
+    tbody tr:hover{background:#f4f6ff}
+
+    .muted2{color:#64748b;font-size:12px;margin-top:4px}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-size:12px;color:#334155}
+
+    .chip{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:3px 9px;border-radius:999px;font-size:12px;font-weight:900;
+      border:1px solid var(--line);background:#fff
+    }
+    .chip.ok{color:var(--ok);border-color:rgba(22,163,74,.25);background:rgba(22,163,74,.06)}
+    .chip.warn{color:var(--warn);border-color:rgba(234,88,12,.25);background:rgba(234,88,12,.06)}
+    .chip.bad{color:var(--bad);border-color:rgba(220,38,38,.25);background:rgba(220,38,38,.06)}
+    .row-warn{outline:2px solid rgba(234,88,12,.18);outline-offset:-2px}
+    .row-bad{outline:2px solid rgba(220,38,38,.18);outline-offset:-2px}
+
+    /* ===== Form ===== */
+    label{font-size:12px;color:var(--muted);display:block;margin:10px 0 6px}
+    input[type=text], input[type=date], input[type=number], textarea, select{
+      width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px
+    }
+    input[readonly]{background:#f8fafc;color:#334155}
+    textarea{min-height:80px;resize:vertical}
+    .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    @media(max-width:1000px){.row3{grid-template-columns:1fr}}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+    /* ===== Toast ===== */
+    #toast{
+      position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+      background:#16a34a;color:#fff;padding:10px 14px;border-radius:10px;
+      box-shadow:0 10px 30px rgba(2,8,23,.25);
+      font:900 14px/1.2 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:9999;
+    }
+    input[type=file]{display:none}
+
+    /* ===== Modal (Popup lịch sử) ===== */
+    .modal{
+      position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+      background:rgba(2,8,23,.55);z-index:9998;padding:14px;
+    }
+    .modal.open{display:flex}
+    .modal-card{
+      width:min(980px, 100%);background:#fff;border:1px solid var(--line);
+      border-radius:16px;box-shadow:0 18px 45px rgba(2,8,23,.25);
+      overflow:hidden;
+    }
+    .modal-head{
+      padding:12px 14px;border-bottom:1px solid var(--line);
+      display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+      background:#fbfbff;
+    }
+    .modal-title{font-weight:900;font-size:16px;margin:0;color:#0f172a}
+    .modal-sub{font-size:12px;color:#64748b;margin-top:4px}
+    .modal-body{padding:14px}
+    .modal-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}
+    @media(max-width:1000px){.modal-grid{grid-template-columns:1fr}}
+    .panel{border:1px solid var(--line);border-radius:14px;background:#fff}
+    .panel .phead{padding:10px 12px;border-bottom:1px solid var(--grid);font-weight:900}
+    .panel .pbody{padding:12px}
+    .hist-table{width:100%;border-collapse:separate;border-spacing:0}
+    .hist-table th,.hist-table td{border-bottom:1px solid var(--grid);padding:8px 8px;font-size:13px;vertical-align:top}
+    .hist-table th{font-size:12px;color:#334155;text-align:left;background:#fff;position:sticky;top:0}
+    .k-mini{display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .xbtn{border:0;background:#eef2ff;color:#1e3a8a;border-radius:10px;padding:8px 10px;font-weight:900;cursor:pointer}
+    .xbtn:hover{filter:brightness(.98)}
+    .danger-mini{background:#fee2e2;color:#7f1d1d}
+    .mutedBox{background:#f8fafc;border:1px dashed #e2e8f0;border-radius:12px;padding:10px;color:#475569;font-size:12px}
+    .tag{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:2px 8px;border-radius:999px;font-size:12px;font-weight:900;border:1px solid var(--line);
+      background:#fff
+    }
+    .tag.ok{color:var(--ok);border-color:rgba(22,163,74,.25);background:rgba(22,163,74,.06)}
+    .tag.warn{color:var(--warn);border-color:rgba(234,88,12,.25);background:rgba(234,88,12,.06)}
+    .tag.bad{color:var(--bad);border-color:rgba(220,38,38,.25);background:rgba(220,38,38,.06)}
+
+    @media print{
+      .sidebar, header,.actions,.help,.searchbar,.modal{display:none!important}
+      body{background:#fff}
+      .card{border:0;box-shadow:none;margin:0}
+      table{min-width:100%}
+      thead th{position:static}
+    }
+  </style>
+</head>
+
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">📋</div>
+      <div>
+        <div class="t">KIỂM ĐỊNH THIẾT BỊ</div>
+        <div class="sb-sub">Menu danh mục</div>
+      </div>
+    </div>
+
+    <div class="sb-group">TỔNG QUAN</div>
+    <a class="sb-item" href="dashboard.html">
+      <div class="sb-ico">📊</div>
+      <div>
+        <div class="sb-label">Dashboard toàn nhà máy</div>
+        <div class="sb-sub">Tổng hợp &amp; cảnh báo</div>
+      </div>
+    </a>
+
+    <div class="sb-group">DANH MỤC</div>
+    <a class="sb-item" href="equipment_ptn.html"><div class="sb-ico">🔬</div><div class="sb-label">Thiết bị Phòng thí nghiệm</div></a>
+
+    <!-- ✅ NÚT CHÍNH -->
+    <div class="sb-item active" id="meterMain" onclick="toggleMeterMenu()">
+      <div class="sb-ico">⚡</div>
+      <div class="sb-label">Thiết bị đo đếm điện năng</div>
+      <div class="sb-right">
+        <div class="badge" id="cnt_all">0</div>
+        <div class="caret" id="meterCaret"></div>
+      </div>
+    </div>
+
+    <!-- ✅ SUBMENU -->
+    <div class="sub-wrap open" id="meterSub">
+      <div class="unit-item active" id="nav_congto" onclick="setGroup('congto')">
+        <span class="unit-name">Công tơ</span><span class="badge" id="cnt_congto">0</span>
+      </div>
+      <div class="unit-item" id="nav_tu" onclick="setGroup('tu')">
+        <span class="unit-name">Máy biến điện áp (TU)</span><span class="badge" id="cnt_tu">0</span>
+      </div>
+      <div class="unit-item" id="nav_ti" onclick="setGroup('ti')">
+        <span class="unit-name">Máy biến dòng điện (TI/CT)</span><span class="badge" id="cnt_ti">0</span>
+      </div>
+    </div>
+
+    <a class="sb-item" href="equipment_safety_at.html"><div class="sb-ico">🦺</div><div class="sb-label">Thiết bị An toàn – ATLĐ</div></a>
+<a class="sb-item" href="equipment_tt02.html"><div class="sb-ico">📜</div><div class="sb-label">Thiết bị theo Thông tư 02</div></a>
+    <a class="sb-item" href="equipment_nghiemngat.html"><div class="sb-ico">⚠️</div><div class="sb-label">Thiết bị yêu cầu nghiêm ngặt</div></a>
+    <a class="sb-item" href="equipment_nghiemngat.html"><div class="sb-ico">⚠️</div><div class="sb-label">Thiết bị yêu cầu nghiêm ngặt</div></a>
+
+    <!-- CCDC dropdown -->
+    <div class="ccdc-wrap">
+      <div class="ccdc-head open" id="ccdcHead" onclick="toggleCCDC()">
+        <div class="left">
+          <span style="width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);display:grid;place-items:center">🧰</span>
+          <span>CCDC</span>
+        </div>
+        <div class="caret2"></div>
+      </div>
+      <div class="ccdc-body open" id="ccdcBody">
+        <a class="unit-item" href="ccdc.html"><span class="unit-name">Mở Danh mục CCDC</span><span class="badge">↗</span></a>
+        <div class="unit-list">
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">TNĐ</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">SCĐ</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">KTAT</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">PXVH</span><span class="badge">•</span></a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- HEADER -->
+    <header>
+      <div class="topbar">
+        <div>
+          <h1 id="pageTitle">⚡ Thiết bị đo đếm điện năng – Công tơ</h1>
+          <div class="sub" id="pageSub">
+            ✅ Kế hoạch/Ngày hết hạn kiểm định: <b>tự tính</b> = “Ngày kiểm định gần nhất + Thời hạn kiểm định”.
+            Import Excel <b>không lấy</b> kế hoạch trong file.
+          </div>
+        </div>
+
+        <div class="searchbar">
+          <button class="b1" onclick="openFormNew()">+ Thêm mới</button>
+
+          <label class="b3" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">
+            📥 Import Excel
+            <input id="fileIn" type="file" accept=".xlsx,.xls" onchange="handleImport(this.files && this.files[0])">
+          </label>
+
+          <input id="q" type="text" placeholder="Tìm theo bất kỳ cột nào..." oninput="render()">
+
+          <button class="b3" onclick="exportExcelCurrent()">Xuất Excel (nhóm)</button>
+          <button class="b2" onclick="exportExcelAll()">Xuất Excel (3 sheet)</button>
+          <button class="bDanger" onclick="clearAll()">Xoá tất cả</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TABLE -->
+    <section class="card">
+      <div class="body">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-weight:900;font-size:16px" id="tblTitle">Danh sách – Công tơ</div>
+            <div class="help" id="helpText">
+              “Kế hoạch thực hiện kiểm định/thay thế” được <b>tự tính</b> và dùng để cảnh báo.
+            </div>
+          </div>
+          <div class="help" id="countInfo">—</div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:12px">
+          <table id="tbl">
+            <thead><tr id="theadRow"></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FORM -->
+    <section class="card hide" id="formCard">
+      <div class="body">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div style="font-weight:900;font-size:16px" id="formTitle">Thêm mới</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="b2" onclick="closeForm()">Đóng</button>
+            <button class="b3" onclick="resetForm()">Làm mới</button>
+          </div>
+        </div>
+
+        <div class="help">
+          Nhập theo đúng cột Excel mẫu. Các cột <b>Kế hoạch… / Ngày hiện tại</b> là <b>tự tính</b> nên không cần nhập.
+        </div>
+
+        <input type="hidden" id="editingId" value="">
+        <div id="formFields"></div>
+
+        <div class="actions">
+          <button class="b1" onclick="save()">💾 Lưu</button>
+          <button class="b3" onclick="saveAndNew()">Lưu & Thêm mới</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast"></div>
+  </div>
+</div>
+
+<!-- ===== MODAL: LỊCH SỬ KIỂM ĐỊNH ===== -->
+<div class="modal" id="histModal" onclick="if(event.target===this) closeHistModal()">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="histTitle">📜 Lịch sử kiểm định</div>
+        <div class="modal-sub" id="histSub">—</div>
+      </div>
+      <div class="k-mini">
+        <button class="xbtn" onclick="closeHistModal()">Đóng</button>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-grid">
+        <!-- LEFT: history list -->
+        <div class="panel">
+          <div class="phead">Lịch sử</div>
+          <div class="pbody">
+            <div class="mutedBox" style="margin-bottom:10px">
+              <b>Quy tắc:</b> Hệ thống tính hạn kiểm định theo <b>Ngày kiểm định gần nhất</b>. Lịch sử giúp theo dõi các lần kiểm định.<br>
+              Nút <b>🔁 Đặt lại</b> sẽ lấy <b>ngày mới nhất</b> trong lịch sử và gán về “Ngày kiểm định định kỳ gần nhất”.
+            </div>
+
+            <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px">
+              <table class="hist-table" style="min-width:620px">
+                <thead>
+                  <tr>
+                    <th style="width:50px">#</th>
+                    <th style="width:130px">Ngày</th>
+                    <th>Ghi chú</th>
+                    <th style="width:120px">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="histTbody"></tbody>
+              </table>
+            </div>
+
+            <div class="k-mini" style="margin-top:12px;justify-content:flex-end">
+              <button class="xbtn danger-mini" onclick="clearHistory()">🗑 Xoá lịch sử</button>
+              <button class="xbtn" onclick="resetFromHistory()">🔁 Đặt lại theo lần kiểm định gần nhất trong lịch sử</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: actions -->
+        <div class="panel">
+          <div class="phead">Cập nhật lần kiểm định</div>
+          <div class="pbody">
+            <label>Ngày kiểm định (chọn để xác nhận / ghi lịch sử)</label>
+            <input type="date" id="histDate">
+
+            <label>Ghi chú (tuỳ chọn)</label>
+            <textarea id="histNote" placeholder="VD: Kiểm định định kỳ, thay tem, đơn vị thực hiện..."></textarea>
+
+            <div class="k-mini" style="margin-top:12px;justify-content:flex-end">
+              <button class="xbtn bWarn" style="background:#ffedd5" onclick="addHistoryOnly()">+ Ghi vào lịch sử</button>
+              <button class="xbtn bOk" style="background:#dcfce7" onclick="confirmKiemDinh()">✔ Xác nhận đã kiểm định</button>
+            </div>
+
+            <div class="mutedBox" style="margin-top:12px">
+              <div style="font-weight:900;margin-bottom:6px">Tình trạng hiện tại</div>
+              <div id="histNow"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* =========================
+   CONFIG + SCHEMA (bám Excel)
+   ========================= */
+const APP_KEY = "dm_thiet_bi_do_dem_v1";
+const GROUP_KEY = APP_KEY + "_GROUP";
+
+const GROUP_SHEETS = {
+  congto: "Công tơ",
+  tu: "Máy biến điện áp",
+  ti: "Máy biến dòng điện"
+};
+
+const PLAN_KEY = "Kế hoạch thực hiện kiểm định/thay thế";
+const TODAY_KEY = "Ngày hiện tại";
+const DAYSLEFT_KEY = "Số ngày hết hạn kiểm định";
+const TERM_KEY_1 = "Thời hạn \nkiểm định";
+const TERM_KEY_2 = "Thời hạn kiểm định";
+const LAST_KEY = "Ngày kiểm định định kỳ gần nhất";
+
+/* ✅ YÊU CẦU MỚI:
+   - PHẦN CÔNG TƠ: XOÁ CỘT "Số ngày hết hạn kiểm định"
+   - GIỮ NGUYÊN TOÀN BỘ CHỨC NĂNG (cảnh báo vẫn dựa theo daysLeft nội bộ)
+*/
+const COLS = {
+  congto: [
+    "STT","Vị trí lắp đặt","Tên thiết bị","Tính chất","Loại Công tơ","Kiểu Công tơ","Số chế tạo","Hệ số nhân",
+    "CT ratio","PT ratio","Cấp chính xác","Ngày kiểm định định kỳ gần nhất","Số tem kiểm định","Thời hạn \nkiểm định",
+    "Kế hoạch thực hiện kiểm định/thay thế","Ngày hiện tại","Phê duyệt mẫu","Số QĐ phê duyệt mẫu"
+  ],
+  tu: [
+    "STT","Vị trí lắp đặt","Tên thiết bị","Pha","Tính chất","Kiểu","Nhà sản xuất","Số chế tạo","Tỉ số","Dung lượng",
+    "Cấp chính xác","Số tem kiểm định","Ngày kiểm định định kỳ gần nhất","Thời hạn \nkiểm định",
+    "Kế hoạch thực hiện kiểm định/thay thế","Phê duyệt mẫu","Số quyết định phê duyệt mẫu","Kế hoạch thực hiện phê duyệt mẫu"
+  ],
+  ti: [
+    "STT","Vị trí lắp đặt","Tên thiết bị","Pha","Tính chất","Kiểu","Nhà sản xuất","Số chế tạo","Tỉ số","Dung lượng",
+    "Cấp chính xác","Số tem kiểm định","Ngày kiểm định định kỳ gần nhất","Thời hạn \nkiểm định",
+    "Kế hoạch thực hiện kiểm định/thay thế","Phê duyệt mẫu","Số quyết định phê duyệt mẫu","Kế hoạch thực hiện phê duyệt mẫu"
+  ]
+};
+
+const $ = (id)=>document.getElementById(id);
+
+/* =========================
+   Helpers: normalize header/date
+   ========================= */
+function hKey(s){
+  return String(s||"")
+    .replace(/\r/g,"")
+    .replace(/\n/g," ")
+    .replace(/\s+/g," ")
+    .trim()
+    .toLowerCase();
+}
+function colToId(col){
+  return col.replace(/\s+/g,"_").replace(/[^\w\u00C0-\u1EF9_]/g,"").replace(/__+/g,"_");
+}
+
+function guessInputType(col){
+  const c = col.toLowerCase();
+  if(c.includes("stt")) return "readonly";
+  // computed fields = readonly (không nhập tay)
+  if(c.includes("kế hoạch thực hiện kiểm định")) return "readonly";
+  if(c.includes("ngày hiện tại")) return "readonly";
+  if(c.includes("số ngày hết hạn")) return "readonly";
+
+  if(c.includes("ngày")) return "date";
+  if(c.includes("hệ số") || c.includes("số ngày")) return "number";
+  return "text";
+}
+
+function toISODate(v){
+  if(!v && v!==0) return "";
+  if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+  const s = String(v).trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m){
+    const dd = String(m[1]).padStart(2,"0");
+    const mm = String(m[2]).padStart(2,"0");
+    return `${m[3]}-${mm}-${dd}`;
+  }
+  const d = new Date(s);
+  return isNaN(d) ? "" : d.toISOString().slice(0,10);
+}
+
+function daysDiffFromToday(dateISO){
+  if(!dateISO) return null;
+  const t = new Date(); t.setHours(0,0,0,0);
+  const d = new Date(dateISO+"T00:00:00");
+  if(isNaN(d)) return null;
+  return Math.round((d - t)/(1000*3600*24));
+}
+
+function warnClass(daysLeft){
+  if(daysLeft==null) return {cls:"", chip:"<span class='muted2'>—</span>", tag:"<span class='tag'>—</span>"};
+  if(daysLeft < 0) return {cls:"row-bad", chip:`<span class="chip bad">Quá hạn ${Math.abs(daysLeft)} ngày</span>`, tag:`<span class="tag bad">Quá hạn</span>`};
+  if(daysLeft <= 30) return {cls:"row-warn", chip:`<span class="chip warn">Còn ${daysLeft} ngày</span>`, tag:`<span class="tag warn">Sắp đến hạn</span>`};
+  return {cls:"", chip:`<span class="chip ok">Còn ${daysLeft} ngày</span>`, tag:`<span class="tag ok">OK</span>`};
+}
+
+/* =========================
+   TÍNH THỜI HẠN (tháng) + CỘNG THÁNG
+   ========================= */
+function parseTermToMonths(v){
+  const s = String(v ?? "").trim().toLowerCase();
+  if(!s) return 0;
+
+  const nMatch = s.match(/(-?\d+(\.\d+)?)/);
+  if(!nMatch) return 0;
+  const n = Number(nMatch[1]);
+  if(!isFinite(n) || n <= 0) return 0;
+
+  if(s.includes("năm") || s.includes("year") || s.includes("yr") || /\b y\b/.test(" "+s+" ") || s.endsWith("y")) return Math.round(n*12);
+  return Math.round(n);
+}
+
+function addMonthsISO(dateISO, months){
+  if(!dateISO || !months || months<=0) return "";
+  const d = new Date(dateISO+"T00:00:00");
+  if(isNaN(d)) return "";
+  const day = d.getDate();
+  d.setMonth(d.getMonth() + Number(months));
+  if(d.getDate() < day) d.setDate(0);
+  return d.toISOString().slice(0,10);
+}
+
+/* =========================
+   ✅ QUY TẮC CHÍNH
+   ========================= */
+function computeAutoPlanISO(it){
+  const lastISO = toISODate(it[LAST_KEY]);
+  const termMonths = parseTermToMonths(it[TERM_KEY_1] || it[TERM_KEY_2]);
+  return addMonthsISO(lastISO, termMonths) || "";
+}
+function computeExpiryISO(it){
+  return computeAutoPlanISO(it);
+}
+
+/* =========================
+   Storage
+   ========================= */
+function loadAll(){
+  try{
+    const raw = localStorage.getItem(APP_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return (obj && typeof obj==="object") ? obj : {};
+  }catch(e){ return {}; }
+}
+function storeAll(obj){ localStorage.setItem(APP_KEY, JSON.stringify(obj)); }
+function loadGroup(g){
+  const all = loadAll();
+  const arr = all[g] || [];
+  return Array.isArray(arr) ? arr : [];
+}
+function storeGroup(g, arr){
+  const all = loadAll();
+  all[g] = arr;
+  storeAll(all);
+}
+
+/* =========================
+   UI: toggles
+   ========================= */
+function toggleCCDC(){
+  $("ccdcHead").classList.toggle("open");
+  $("ccdcBody").classList.toggle("open");
+}
+function toggleMeterMenu(){
+  const sub = $("meterSub");
+  const caret = $("meterCaret");
+  const open = sub.classList.toggle("open");
+  caret.classList.toggle("open", open);
+}
+
+/* =========================
+   Group selection
+   ========================= */
+let currentGroup = localStorage.getItem(GROUP_KEY) || "congto";
+
+function setGroup(g){
+  currentGroup = g;
+  localStorage.setItem(GROUP_KEY, g);
+
+  ["congto","tu","ti"].forEach(x=>{
+    const el = $("nav_"+x);
+    if(el) el.classList.toggle("active", x===g);
+  });
+
+  const titleMap = {congto:"Công tơ", tu:"Máy biến điện áp (TU)", ti:"Máy biến dòng điện (TI/CT)"};
+  $("pageTitle").textContent = `⚡ Thiết bị đo đếm điện năng – ${titleMap[g] || ""}`;
+  $("tblTitle").textContent = `Danh sách – ${titleMap[g] || ""}`;
+
+  $("helpText").innerHTML =
+    `“${PLAN_KEY}” tự tính từ “${LAST_KEY} + ${TERM_KEY_1}” và dùng để cảnh báo.`;
+
+  buildTableHeader();
+  buildFormFields();
+  render();
+}
+
+/* =========================
+   Counts
+   ========================= */
+function updateCounts(){
+  const c1 = loadGroup("congto").length;
+  const c2 = loadGroup("tu").length;
+  const c3 = loadGroup("ti").length;
+  $("cnt_congto").textContent = c1;
+  $("cnt_tu").textContent = c2;
+  $("cnt_ti").textContent = c3;
+  $("cnt_all").textContent = c1+c2+c3;
+}
+
+/* =========================
+   Header & Form builders
+   ========================= */
+function buildTableHeader(){
+  const tr = $("theadRow");
+  tr.innerHTML = "";
+  const cols = COLS[currentGroup];
+
+  cols.forEach(col=>{
+    const th = document.createElement("th");
+    th.textContent = col.replace("\n"," ");
+    tr.appendChild(th);
+  });
+
+  const thAct = document.createElement("th");
+  thAct.textContent = "Thao tác";
+  thAct.style.width = "320px";
+  tr.appendChild(thAct);
+}
+
+function buildFormFields(){
+  const cols = COLS[currentGroup].filter(c=>c!=="STT");
+  const wrap = $("formFields");
+  wrap.innerHTML = "";
+
+  const grid = document.createElement("div");
+  grid.className = "row3";
+  wrap.appendChild(grid);
+
+  cols.forEach(col=>{
+    const box = document.createElement("div");
+    const type = guessInputType(col);
+
+    const label = document.createElement("label");
+    label.textContent = col.replace("\n"," ");
+    box.appendChild(label);
+
+    let input;
+    if(type==="date"){
+      input = document.createElement("input");
+      input.type = "date";
+    }else if(type==="number"){
+      input = document.createElement("input");
+      input.type = "number";
+      input.step = "1";
+    }else{
+      input = document.createElement("input");
+      input.type = "text";
+    }
+
+    input.id = "f_" + colToId(col);
+    input.placeholder = "—";
+    if(type==="readonly"){
+      input.readOnly = true;
+      input.placeholder = "Tự tính";
+    }
+
+    box.appendChild(input);
+    grid.appendChild(box);
+  });
+
+  const help = document.createElement("div");
+  help.className = "help";
+  help.style.marginTop = "10px";
+  help.innerHTML = `
+    <b>Tự động (bắt buộc):</b>
+    “${PLAN_KEY}” = “${LAST_KEY} + ${TERM_KEY_1}”.
+    ${COLS[currentGroup].includes(TODAY_KEY) ? `“${TODAY_KEY}” = hôm nay.` : ``}
+  `;
+  wrap.appendChild(help);
+
+  setTimeout(bindLivePreview, 0);
+}
+
+/* =========================
+   Toast
+   ========================= */
+function toast(msg, ok=true){
+  const el = $("toast");
+  el.textContent = msg;
+  el.style.background = ok ? "#16a34a" : "#dc2626";
+  el.style.opacity = "1";
+  el.style.transform = "translateX(-50%) translateY(-6px)";
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(()=>{
+    el.style.opacity = "0";
+    el.style.transform = "translateX(-50%)";
+  }, 1800);
+}
+
+/* =========================
+   Form CRUD
+   ========================= */
+function openFormNew(){
+  $("editingId").value = "";
+  $("formTitle").textContent = "Thêm mới";
+  resetForm();
+  $("formCard").classList.remove("hide");
+  setTimeout(()=> $("formCard").scrollIntoView({behavior:'smooth', block:'start'}), 50);
+}
+function closeForm(){ $("formCard").classList.add("hide"); }
+
+function resetForm(){
+  const cols = COLS[currentGroup].filter(c=>c!=="STT");
+  cols.forEach(col=>{
+    const el = $("f_"+colToId(col));
+    if(!el) return;
+    el.value = "";
+  });
+  previewComputedToForm({});
+}
+
+function previewComputedToForm(baseItem){
+  const tmp = {...baseItem};
+  const elLast = $("f_"+colToId(LAST_KEY));
+  const elTerm = $("f_"+colToId(TERM_KEY_1)) || $("f_"+colToId(TERM_KEY_2));
+  if(elLast) tmp[LAST_KEY] = elLast.value;
+  if(elTerm) tmp[TERM_KEY_1] = elTerm.value;
+
+  const expiryISO = computeExpiryISO(tmp);
+
+  const elPlan = $("f_"+colToId(PLAN_KEY));
+  if(elPlan) elPlan.value = expiryISO || "";
+
+  const elToday = $("f_"+colToId(TODAY_KEY));
+  if(elToday) elToday.value = new Date().toISOString().slice(0,10);
+}
+
+function readForm(){
+  const obj = {};
+  COLS[currentGroup].forEach(col=>{
+    if(col==="STT") return;
+    const el = $("f_"+colToId(col));
+    if(!el) return;
+
+    let v = el.value;
+
+    if(guessInputType(col)==="date") v = (v||"").slice(0,10);
+    if(guessInputType(col)==="number"){
+      if(v==="" || v===null || v===undefined) v = "";
+      else{
+        const n = Number(v);
+        v = isFinite(n) ? n : "";
+      }
+    }
+    obj[col] = v;
+  });
+
+  const expiryISO = computeExpiryISO(obj);
+
+  if(COLS[currentGroup].includes(PLAN_KEY)) obj[PLAN_KEY] = expiryISO || "";
+  if(COLS[currentGroup].includes(TODAY_KEY)) obj[TODAY_KEY] = new Date().toISOString().slice(0,10);
+
+  return obj;
+}
+
+function fillForm(item){
+  const cols = COLS[currentGroup].filter(c=>c!=="STT");
+  cols.forEach(col=>{
+    const el = $("f_"+colToId(col));
+    if(!el) return;
+
+    let v = item[col];
+    if(guessInputType(col)==="date") v = toISODate(v);
+
+    if(col===PLAN_KEY || col===TODAY_KEY){
+      el.value = "";
+    }else{
+      el.value = (v===undefined||v===null) ? "" : v;
+    }
+  });
+
+  previewComputedToForm(item);
+}
+
+function validate(item){
+  const mustA = "Vị trí lắp đặt";
+  const mustB = "Tên thiết bị";
+  if(!String(item[mustA]||"").trim()){ toast("Vui lòng nhập: Vị trí lắp đặt", false); return false; }
+  if(!String(item[mustB]||"").trim()){ toast("Vui lòng nhập: Tên thiết bị", false); return false; }
+
+  const lastISO = toISODate(item[LAST_KEY]);
+  const termMonths = parseTermToMonths(item[TERM_KEY_1] || item[TERM_KEY_2]);
+  if(!lastISO){ toast(`Vui lòng nhập: ${LAST_KEY}`, false); return false; }
+  if(!termMonths){ toast(`Vui lòng nhập: ${TERM_KEY_1} (ví dụ 60 hoặc 5 năm)`, false); return false; }
+
+  return true;
+}
+
+function save(){
+  const data = loadGroup(currentGroup);
+  const id = $("editingId").value || "";
+  const item = readForm();
+
+  if(!validate(item)) return;
+
+  if(id){
+    const idx = data.findIndex(x=>x._id===id);
+    item._id = id;
+
+    const keep = idx>=0 ? (data[idx]||{}) : {};
+    item._hist = Array.isArray(keep._hist) ? keep._hist : [];
+
+    if(idx>=0) data[idx] = item;
+    else data.push(item);
+  }else{
+    item._id = crypto.randomUUID();
+    item._hist = [];
+    data.push(item);
+  }
+
+  storeGroup(currentGroup, data);
+  toast(id ? "Đã cập nhật" : "Đã thêm mới");
+  closeForm();
+  updateCounts();
+  render();
+}
+function saveAndNew(){ save(); openFormNew(); }
+
+function editItem(id){
+  const data = loadGroup(currentGroup);
+  const it = data.find(x=>x._id===id);
+  if(!it){ toast("Không tìm thấy dòng để sửa", false); return; }
+  $("editingId").value = id;
+  $("formTitle").textContent = "Cập nhật";
+  $("formCard").classList.remove("hide");
+  fillForm(it);
+  setTimeout(()=> $("formCard").scrollIntoView({behavior:'smooth', block:'start'}), 50);
+}
+
+function delItem(id){
+  if(!confirm("Xoá dòng này?")) return;
+  let data = loadGroup(currentGroup);
+  data = data.filter(x=>x._id!==id);
+  storeGroup(currentGroup, data);
+  toast("Đã xoá");
+  updateCounts();
+  render();
+}
+
+function clearAll(){
+  if(!confirm("Xoá TẤT CẢ dữ liệu đo đếm (3 nhóm) trong localStorage?")) return;
+  storeAll({congto:[], tu:[], ti:[]});
+  toast("Đã xoá tất cả");
+  updateCounts();
+  render();
+}
+
+/* =========================
+   Render
+   ========================= */
+function applyComputed(it){
+  const obj = {...it};
+
+  const expiryISO = computeExpiryISO(obj);
+  const dd = daysDiffFromToday(expiryISO);
+
+  if(COLS[currentGroup].includes(PLAN_KEY)) obj[PLAN_KEY] = expiryISO || "";
+  if(COLS[currentGroup].includes(TODAY_KEY)) obj[TODAY_KEY] = new Date().toISOString().slice(0,10);
+  // ✅ congto không còn cột DAYSLEFT, nhưng vẫn tính dd để cảnh báo nội bộ
+  if(COLS[currentGroup].includes(DAYSLEFT_KEY)) obj[DAYSLEFT_KEY] = (dd==null ? "" : dd);
+
+  obj.__expiryISO = expiryISO || "";
+  obj.__daysLeft = dd;
+
+  if(!Array.isArray(obj._hist)) obj._hist = [];
+  return obj;
+}
+
+function render(){
+  const cols = COLS[currentGroup];
+  let data = loadGroup(currentGroup).map(applyComputed);
+
+  const q = ($("q").value||"").toLowerCase().trim();
+  if(q){
+    data = data.filter(it=>{
+      const blob = cols.filter(c=>c!=="STT").map(c=>String(it[c]??"")).join(" | ").toLowerCase();
+      return blob.includes(q);
+    });
+  }
+
+  $("countInfo").textContent = `Số dòng: ${data.length}`;
+
+  const tb = document.querySelector("#tbl tbody");
+  tb.innerHTML = "";
+
+  data.forEach((it, idx)=>{
+    const tr = document.createElement("tr");
+    const w = warnClass(it.__daysLeft);
+    if(w.cls) tr.classList.add(w.cls);
+
+    cols.forEach(col=>{
+      const td = document.createElement("td");
+
+      if(col==="STT"){
+        td.textContent = String(idx+1);
+      }
+      else if(hKey(col).includes("kế hoạch thực hiện kiểm định")){
+        const planISO = toISODate(it[col]);
+        const show = planISO || "";
+        td.innerHTML = `${show ? show : ""}${show ? `<div style="margin-top:6px">${w.chip}</div>` : `<div class="muted2">—</div>`}`;
+      }
+      else{
+        let v = it[col];
+        if(guessInputType(col)==="date") v = toISODate(v);
+        td.textContent = (v===undefined||v===null||v==="") ? "" : String(v);
+      }
+
+      tr.appendChild(td);
+    });
+
+    const histCount = Array.isArray(it._hist) ? it._hist.length : 0;
+
+    const tdAct = document.createElement("td");
+    tdAct.innerHTML = `
+      <button class="b2" onclick="openHistModal('${it._id}')">📜 Lịch sử ${histCount?`(${histCount})`:``}</button>
+      <button class="b2" onclick="editItem('${it._id}')">Sửa</button>
+      <button class="b3" onclick="delItem('${it._id}')">Xoá</button>
+    `;
+    tr.appendChild(tdAct);
+    tb.appendChild(tr);
+  });
+
+  if(!data.length){
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = cols.length + 1;
+    td.innerHTML = `<div class="muted2">Chưa có dữ liệu. Bấm “+ Thêm mới” hoặc Import Excel.</div>`;
+    tr.appendChild(td);
+    tb.appendChild(tr);
+  }
+}
+
+/* =========================
+   Export Excel
+   ========================= */
+function normalizeForExport(col, v){
+  if(v===undefined || v===null) return "";
+  if(guessInputType(col)==="date") return toISODate(v);
+  return v;
+}
+
+function rowsForGroup(g){
+  const cols = COLS[g];
+  let data = loadGroup(g);
+
+  const prev = currentGroup;
+  currentGroup = g;
+  data = data.map(applyComputed);
+  currentGroup = prev;
+
+  return data.map((it, idx)=>{
+    const row = {};
+    cols.forEach(col=>{
+      if(col==="STT") row[col] = idx+1;
+      else row[col] = normalizeForExport(col, it[col]);
+    });
+    return row;
+  });
+}
+
+function exportExcelCurrent(){
+  if(typeof XLSX === "undefined"){ toast("Không tải được XLSX (cần internet).", false); return; }
+  const wb = XLSX.utils.book_new();
+  const rows = rowsForGroup(currentGroup);
+  const ws = XLSX.utils.json_to_sheet(rows, {header: COLS[currentGroup]});
+  ws["!cols"] = COLS[currentGroup].map(()=>({wch:22}));
+  XLSX.utils.book_append_sheet(wb, ws, GROUP_SHEETS[currentGroup]);
+  XLSX.writeFile(wb, `equipment_meter_${currentGroup}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast("Đã xuất Excel (nhóm)");
+}
+function exportExcelAll(){
+  if(typeof XLSX === "undefined"){ toast("Không tải được XLSX (cần internet).", false); return; }
+  const wb = XLSX.utils.book_new();
+  ["congto","tu","ti"].forEach(g=>{
+    const rows = rowsForGroup(g);
+    const ws = XLSX.utils.json_to_sheet(rows, {header: COLS[g]});
+    ws["!cols"] = COLS[g].map(()=>({wch:22}));
+    XLSX.utils.book_append_sheet(wb, ws, GROUP_SHEETS[g]);
+  });
+  XLSX.writeFile(wb, `equipment_meter_3sheets_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast("Đã xuất Excel (3 sheet)");
+}
+
+/* =========================
+   Import Excel
+   ========================= */
+function findSheetName(wb, target){
+  const names = wb.SheetNames || [];
+  const want = hKey(target);
+  for(const n of names){ if(hKey(n) === want) return n; }
+  for(const n of names){ if(hKey(n).includes(want) || want.includes(hKey(n))) return n; }
+  return null;
+}
+function isComputedCol(col){
+  return col===PLAN_KEY || col===TODAY_KEY || col===DAYSLEFT_KEY;
+}
+
+function sheetToItems(wb, sheetName, group){
+  const ws = wb.Sheets[sheetName];
+  if(!ws) return {items:[], skipped:0};
+
+  const aoa = XLSX.utils.sheet_to_json(ws, {header:1, defval:"", raw:true});
+  if(!aoa || !aoa.length) return {items:[], skipped:0};
+
+  let headerRow = null;
+  let headerIdx = -1;
+  for(let i=0;i<aoa.length;i++){
+    const row = aoa[i].map(x=>String(x||"").trim());
+    const nonEmpty = row.filter(x=>x).length;
+    if(nonEmpty >= 2){ headerRow = row; headerIdx = i; break; }
+  }
+  if(!headerRow) return {items:[], skipped:0};
+
+  const expected = COLS[group].filter(c=>c!=="STT" && !isComputedCol(c));
+  const map = {};
+  const normHeader = headerRow.map(hKey);
+
+  expected.forEach(col=>{
+    const k = hKey(col);
+    const j = normHeader.findIndex(x=>x===k);
+    if(j>=0) map[col]=j;
+    else{
+      const j2 = normHeader.findIndex(x=>x.replace(/[^\p{L}\p{N} ]/gu,"") === k.replace(/[^\p{L}\p{N} ]/gu,""));
+      if(j2>=0) map[col]=j2;
+    }
+  });
+
+  const rows = aoa.slice(headerIdx+1);
+  const items = [];
+  let skipped = 0;
+
+  for(const r of rows){
+    const any = r.some(v=>String(v||"").trim()!=="");
+    if(!any) continue;
+
+    const it = {_id: crypto.randomUUID(), _hist: []};
+
+    expected.forEach(col=>{
+      const j = map[col];
+      let v = (j===undefined) ? "" : r[j];
+
+      if(guessInputType(col)==="date"){
+        if(typeof v === "number"){
+          const d = XLSX.SSF.parse_date_code(v);
+          if(d){
+            const dt = new Date(Date.UTC(d.y, d.m-1, d.d));
+            v = dt.toISOString().slice(0,10);
+          }else v = "";
+        }else{
+          v = toISODate(v);
+        }
+      }else if(guessInputType(col)==="number"){
+        if(v==="" || v===null || v===undefined) v = "";
+        else{
+          const n = Number(String(v).replace(",", "."));
+          v = isFinite(n) ? n : String(v).trim();
+        }
+      }else{
+        v = String(v||"").trim();
+      }
+
+      it[col] = v;
+    });
+
+    const a = String(it["Vị trí lắp đặt"]||"").trim();
+    const b = String(it["Tên thiết bị"]||"").trim();
+    if(!a && !b){ skipped++; continue; }
+
+    // prefill computed for export consistency
+    const prev = currentGroup;
+    currentGroup = group;
+    const computed = applyComputed(it);
+    currentGroup = prev;
+
+    if(COLS[group].includes(PLAN_KEY)) it[PLAN_KEY] = computed[PLAN_KEY] || "";
+    if(COLS[group].includes(TODAY_KEY)) it[TODAY_KEY] = computed[TODAY_KEY] || "";
+    if(COLS[group].includes(DAYSLEFT_KEY)) it[DAYSLEFT_KEY] = computed[DAYSLEFT_KEY] ?? "";
+
+    items.push(it);
+  }
+
+  return {items, skipped};
+}
+
+function handleImport(file){
+  if(!file){ return; }
+  if(typeof XLSX === "undefined"){
+    toast("Thiếu thư viện XLSX (cần internet).", false);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:"array"});
+
+      const sCongto = findSheetName(wb, GROUP_SHEETS.congto);
+      const sTU = findSheetName(wb, GROUP_SHEETS.tu);
+      const sTI = findSheetName(wb, GROUP_SHEETS.ti);
+
+      let total = 0, skipped = 0;
+      let importedGroups = [];
+
+      if(sCongto){
+        const r = sheetToItems(wb, sCongto, "congto");
+        storeGroup("congto", r.items);
+        total += r.items.length; skipped += r.skipped; importedGroups.push("Công tơ");
+      }
+      if(sTU){
+        const r = sheetToItems(wb, sTU, "tu");
+        storeGroup("tu", r.items);
+        total += r.items.length; skipped += r.skipped; importedGroups.push("TU");
+      }
+      if(sTI){
+        const r = sheetToItems(wb, sTI, "ti");
+        storeGroup("ti", r.items);
+        total += r.items.length; skipped += r.skipped; importedGroups.push("TI");
+      }
+
+      if(!importedGroups.length){
+        const first = wb.SheetNames && wb.SheetNames[0];
+        if(first){
+          const r = sheetToItems(wb, first, currentGroup);
+          storeGroup(currentGroup, r.items);
+          total = r.items.length;
+          skipped = r.skipped;
+          importedGroups = [GROUP_SHEETS[currentGroup] || currentGroup];
+        }
+      }
+
+      updateCounts();
+      render();
+      toast(`✅ Import xong: ${importedGroups.join(", ")} — ${total} dòng` + (skipped?` (bỏ qua ${skipped})`:""));
+
+      $("fileIn").value = "";
+    }catch(err){
+      console.error(err);
+      toast("❌ Import lỗi: file không đúng định dạng / không đọc được.", false);
+      $("fileIn").value = "";
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* =========================
+   Live preview computed fields when typing
+   ========================= */
+function bindLivePreview(){
+  const elLast = $("f_"+colToId(LAST_KEY));
+  const elTerm = $("f_"+colToId(TERM_KEY_1)) || $("f_"+colToId(TERM_KEY_2));
+  if(elLast) elLast.addEventListener("input", ()=>previewComputedToForm({}));
+  if(elTerm) elTerm.addEventListener("input", ()=>previewComputedToForm({}));
+}
+
+/* =========================
+   ✅ POPUP LỊCH SỬ KIỂM ĐỊNH
+   ========================= */
+let histCtx = { group:null, id:null };
+
+function getItemById(group, id){
+  const arr = loadGroup(group);
+  const it = arr.find(x=>x._id===id);
+  return {arr, it};
+}
+function storeItemBack(group, arr){
+  storeGroup(group, arr);
+  updateCounts();
+  render();
+}
+
+function itemLabel(it){
+  const pos = String(it["Vị trí lắp đặt"]||"").trim();
+  const name = String(it["Tên thiết bị"]||"").trim();
+  return `${name || "(Chưa tên)"}${pos?` — ${pos}`:""}`;
+}
+
+function openHistModal(id){
+  histCtx.group = currentGroup;
+  histCtx.id = id;
+
+  const {arr, it} = getItemById(histCtx.group, histCtx.id);
+  if(!it){ toast("Không tìm thấy thiết bị để mở lịch sử", false); return; }
+
+  if(!Array.isArray(it._hist)) it._hist = [];
+
+  const computed = applyComputed(it);
+  const w = warnClass(computed.__daysLeft);
+
+  $("histTitle").textContent = `📜 Lịch sử kiểm định`;
+  $("histSub").innerHTML = `
+    <b>${itemLabel(it)}</b><br>
+    Ngày KD gần nhất: <b>${toISODate(it[LAST_KEY]) || "—"}</b> • Hết hạn (tự tính): <b>${computed[PLAN_KEY] || "—"}</b> • ${w.tag}
+  `;
+
+  $("histDate").value = new Date().toISOString().slice(0,10);
+  $("histNote").value = "";
+
+  // vẫn hiển thị daysLeft trong popup (không phải cột của công tơ)
+  $("histNow").innerHTML = `
+    <div>• <b>${LAST_KEY}:</b> ${toISODate(it[LAST_KEY]) || "—"}</div>
+    <div>• <b>${TERM_KEY_1}:</b> ${String(it[TERM_KEY_1] || it[TERM_KEY_2] || "—")}</div>
+    <div>• <b>${PLAN_KEY} (tự tính):</b> ${computed[PLAN_KEY] || "—"}</div>
+    <div>• <b>Số ngày còn lại (tự tính):</b> ${computed.__daysLeft==null ? "—" : computed.__daysLeft}</div>
+    <div class="muted2" style="margin-top:6px">* “Xác nhận đã kiểm định” sẽ <b>cập nhật</b> Ngày KD gần nhất = ngày chọn.</div>
+  `;
+
+  renderHistTable(it);
+  $("histModal").classList.add("open");
+}
+
+function closeHistModal(){
+  $("histModal").classList.remove("open");
+  histCtx = {group:null,id:null};
+}
+
+function renderHistTable(it){
+  const tb = $("histTbody");
+  tb.innerHTML = "";
+
+  const hist = Array.isArray(it._hist) ? it._hist.slice() : [];
+  hist.sort((a,b)=> String(b.date||"").localeCompare(String(a.date||"")));
+
+  if(!hist.length){
+    tb.innerHTML = `<tr><td colspan="4" class="muted2">Chưa có lịch sử. Chọn ngày rồi bấm “+ Ghi vào lịch sử” hoặc “✔ Xác nhận đã kiểm định”.</td></tr>`;
+    return;
+  }
+
+  hist.forEach((h, i)=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${i+1}</td>
+      <td><b>${toISODate(h.date) || ""}</b><div class="muted2">${h.kind==="confirm" ? "Xác nhận KD" : "Ghi lịch sử"}</div></td>
+      <td>${(h.note||"").replaceAll("\n","<br>")}</td>
+      <td><button class="xbtn danger-mini" onclick="delHistAt('${h._hid}')">Xoá</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+}
+
+function ensureHistId(h){
+  if(!h._hid) h._hid = crypto.randomUUID();
+  return h;
+}
+
+function addHistoryOnly(){
+  const date = toISODate($("histDate").value);
+  if(!date){ toast("Vui lòng chọn ngày kiểm định", false); return; }
+
+  const note = ($("histNote").value||"").trim();
+
+  const {arr, it} = getItemById(histCtx.group, histCtx.id);
+  if(!it){ toast("Không tìm thấy thiết bị", false); return; }
+  if(!Array.isArray(it._hist)) it._hist = [];
+
+  it._hist.push(ensureHistId({ date, note, kind:"note", ts: Date.now() }));
+
+  const idx = arr.findIndex(x=>x._id===it._id);
+  if(idx>=0) arr[idx] = it;
+  storeItemBack(histCtx.group, arr);
+
+  renderHistTable(it);
+  toast("Đã ghi vào lịch sử");
+  $("histNote").value = "";
+}
+
+function confirmKiemDinh(){
+  const date = toISODate($("histDate").value);
+  if(!date){ toast("Vui lòng chọn ngày kiểm định", false); return; }
+
+  const note = ($("histNote").value||"").trim();
+
+  const {arr, it} = getItemById(histCtx.group, histCtx.id);
+  if(!it){ toast("Không tìm thấy thiết bị", false); return; }
+  if(!Array.isArray(it._hist)) it._hist = [];
+
+  it._hist.push(ensureHistId({ date, note, kind:"confirm", ts: Date.now() }));
+  it[LAST_KEY] = date;
+
+  const idx = arr.findIndex(x=>x._id===it._id);
+  if(idx>=0) arr[idx] = it;
+  storeItemBack(histCtx.group, arr);
+
+  const computed = applyComputed(it);
+  const w = warnClass(computed.__daysLeft);
+  $("histSub").innerHTML = `
+    <b>${itemLabel(it)}</b><br>
+    Ngày KD gần nhất: <b>${toISODate(it[LAST_KEY]) || "—"}</b> • Hết hạn (tự tính): <b>${computed[PLAN_KEY] || "—"}</b> • ${w.tag}
+  `;
+  $("histNow").innerHTML = `
+    <div>• <b>${LAST_KEY}:</b> ${toISODate(it[LAST_KEY]) || "—"}</div>
+    <div>• <b>${TERM_KEY_1}:</b> ${String(it[TERM_KEY_1] || it[TERM_KEY_2] || "—")}</div>
+    <div>• <b>${PLAN_KEY} (tự tính):</b> ${computed[PLAN_KEY] || "—"}</div>
+    <div>• <b>Số ngày còn lại (tự tính):</b> ${computed.__daysLeft==null ? "—" : computed.__daysLeft}</div>
+    <div class="muted2" style="margin-top:6px">✔ Đã cập nhật “Ngày kiểm định gần nhất”.</div>
+  `;
+
+  renderHistTable(it);
+  toast("Đã xác nhận kiểm định & cập nhật ngày gần nhất");
+  $("histNote").value = "";
+}
+
+function newestHistDate(hist){
+  const list = (Array.isArray(hist)?hist:[])
+    .map(h=>toISODate(h.date))
+    .filter(Boolean)
+    .sort((a,b)=> String(b).localeCompare(String(a)));
+  return list[0] || "";
+}
+
+function resetFromHistory(){
+  const {arr, it} = getItemById(histCtx.group, histCtx.id);
+  if(!it){ toast("Không tìm thấy thiết bị", false); return; }
+  if(!Array.isArray(it._hist) || !it._hist.length){
+    toast("Chưa có lịch sử để đặt lại", false);
+    return;
+  }
+  const d = newestHistDate(it._hist);
+  if(!d){ toast("Không tìm thấy ngày hợp lệ trong lịch sử", false); return; }
+
+  it[LAST_KEY] = d;
+
+  const idx = arr.findIndex(x=>x._id===it._id);
+  if(idx>=0) arr[idx] = it;
+  storeItemBack(histCtx.group, arr);
+
+  const computed = applyComputed(it);
+  const w = warnClass(computed.__daysLeft);
+  $("histSub").innerHTML = `
+    <b>${itemLabel(it)}</b><br>
+    Ngày KD gần nhất: <b>${toISODate(it[LAST_KEY]) || "—"}</b> • Hết hạn (tự tính): <b>${computed[PLAN_KEY] || "—"}</b> • ${w.tag}
+  `;
+  $("histNow").innerHTML = `
+    <div>• <b>${LAST_KEY}:</b> ${toISODate(it[LAST_KEY]) || "—"}</div>
+    <div>• <b>${TERM_KEY_1}:</b> ${String(it[TERM_KEY_1] || it[TERM_KEY_2] || "—")}</div>
+    <div>• <b>${PLAN_KEY} (tự tính):</b> ${computed[PLAN_KEY] || "—"}</div>
+    <div>• <b>Số ngày còn lại (tự tính):</b> ${computed.__daysLeft==null ? "—" : computed.__daysLeft}</div>
+    <div class="muted2" style="margin-top:6px">🔁 Đã đặt lại theo lần kiểm định mới nhất trong lịch sử.</div>
+  `;
+
+  renderHistTable(it);
+  toast("Đã đặt lại theo lịch sử");
+}
+
+function delHistAt(hid){
+  const {arr, it} = getItemById(histCtx.group, histCtx.id);
+  if(!it){ toast("Không tìm thấy thiết bị", false); return; }
+  if(!Array.isArray(it._hist)) it._hist = [];
+
+  it._hist = it._hist.filter(h=>h && h._hid !== hid);
+
+  const idx = arr.findIndex(x=>x._id===it._id);
+  if(idx>=0) arr[idx] = it;
+  storeItemBack(histCtx.group, arr);
+
+  renderHistTable(it);
+  toast("Đã xoá 1 dòng lịch sử");
+}
+
+function clearHistory(){
+  if(!confirm("Xoá toàn bộ lịch sử của thiết bị này?")) return;
+  const {arr, it} = getItemById(histCtx.group, histCtx.id);
+  if(!it){ toast("Không tìm thấy thiết bị", false); return; }
+
+  it._hist = [];
+
+  const idx = arr.findIndex(x=>x._id===it._id);
+  if(idx>=0) arr[idx] = it;
+  storeItemBack(histCtx.group, arr);
+
+  renderHistTable(it);
+  toast("Đã xoá lịch sử");
+}
+
+/* =========================
+   INIT
+   ========================= */
+(function init(){
+  const all = loadAll();
+  if(!all.congto && !all.tu && !all.ti){
+    storeAll({congto:[], tu:[], ti:[]});
+  }
+
+  $("meterSub").classList.add("open");
+  $("meterCaret").classList.add("open");
+
+  buildTableHeader();
+  buildFormFields();
+  updateCounts();
+  setGroup(currentGroup);
+})();
+</script>
+
+</body>
+</html>

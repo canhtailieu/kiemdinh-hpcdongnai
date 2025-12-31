@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Thiết bị yêu cầu nghiêm ngặt</title>
+
+  <!-- Xuất Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f6f8fb;--card:#fff;--text:#0f172a;--muted:#667085;--accent:#4f46e5;
+      --ok:#16a34a;--warn:#ea580c;--bad:#dc2626;--line:#e6e8ee;--grid:#edf1f6;--shadow:0 10px 30px rgba(2,8,23,.06);
+
+      /* Sidebar theme (chuẩn giống Dashboard/CCDC) */
+      --sb:#0b1220;
+      --sb2:#0f1b2d;
+      --sbText:#e5e7eb;
+      --sbMuted:#9aa8c2;
+      --sbItem:rgba(255,255,255,.045);
+      --sbItemHover:rgba(79,70,229,.22);
+      --sbItemActive:rgba(79,70,229,.46);
+      --sbStroke:rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    a{color:inherit;text-decoration:none}
+    .layout{display:flex;min-height:100vh}
+
+    /* ===== Sidebar (GIỐNG DASHBOARD) ===== */
+    .sidebar{
+      width:290px;background:linear-gradient(180deg,var(--sb),var(--sb2));
+      color:#fff;position:fixed;inset:0 auto 0 0;padding:12px;overflow:auto
+    }
+    .brand{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 10px 12px;border-bottom:1px solid var(--sbStroke);margin-bottom:10px
+    }
+    .brand .logo{
+      width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.10);
+      display:grid;place-items:center;font-weight:800;font-size:16px;
+    }
+    .brand .t{font-weight:800;letter-spacing:.2px;font-size:14px;line-height:1.2}
+    .brand .sb-sub{font-size:11px;color:rgba(154,168,194,.9);margin-top:2px}
+
+    .sb-group{
+      font-size:11px;color:rgba(154,168,194,.95);
+      margin:12px 0 8px;padding:0 6px;letter-spacing:.25px;text-transform:uppercase;
+    }
+    .sb-item{
+      display:flex;align-items:center;gap:10px;
+      color:rgba(229,231,235,.92);
+      background:var(--sbItem);
+      padding:9px 10px;border-radius:12px;margin-bottom:6px;
+      border:1px solid transparent;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+    }
+    .sb-item:hover{
+      background:var(--sbItemHover);
+      border-color:rgba(79,70,229,.22);
+      transform:translateY(-1px);
+    }
+    .sb-item.active{
+      background:var(--sbItemActive);
+      border-color:rgba(79,70,229,.25);
+      color:#fff;
+    }
+    .sb-ico{
+      width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);
+      display:grid;place-items:center;font-size:12px;flex:0 0 20px
+    }
+    .sb-label{font-weight:650;font-size:13px;letter-spacing:.1px}
+
+    /* ===== CCDC dropdown (GIỐNG DASHBOARD) ===== */
+    .ccdc-wrap{
+      border-radius:12px;overflow:hidden;margin-top:10px;
+      background:rgba(255,255,255,.035);
+      border:1px solid rgba(255,255,255,.04);
+    }
+    .ccdc-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:8px 10px;background:rgba(255,255,255,.055);
+      cursor:pointer;user-select:none;transition:background .15s ease;
+    }
+    .ccdc-head:hover{background:rgba(255,255,255,.07)}
+    .ccdc-head .left{
+      display:flex;align-items:center;gap:8px;font-weight:700;
+      color:rgba(229,231,235,.92);letter-spacing:.15px;font-size:13px
+    }
+    .ccdc-head .caret{
+      width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid rgba(148,163,184,.95);
+      transition:transform .18s ease
+    }
+    .ccdc-head.open .caret{transform:rotate(180deg)}
+    .ccdc-body{padding:6px 8px 8px;display:none}
+    .ccdc-body.open{display:block}
+
+    .unit-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+    .unit-item{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:7px 10px;border-radius:10px;
+      background:rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.05);
+      color:rgba(229,231,235,.9);
+      cursor:pointer;text-decoration:none;font-size:12.5px;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+    }
+    .unit-item:hover{background:rgba(79,70,229,.20);border-color:rgba(79,70,229,.20);transform:translateY(-1px)}
+    .unit-item.active{background:rgba(79,70,229,.42);border-color:rgba(79,70,229,.35);color:#fff}
+    .unit-name{font-weight:650;letter-spacing:.15px}
+    .badge{
+      font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;
+      background:rgba(255,255,255,.14);color:#fff;white-space:nowrap
+    }
+
+    /* ===== Content ===== */
+    .content{margin-left:290px;width:calc(100% - 290px);padding:18px 18px 40px}
+    header{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
+    header .top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    h1{margin:0;font-size:20px;color:#0f172a}
+    .sub{color:var(--muted);font-size:12px;margin-top:6px}
+    .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    button{border:0;border-radius:10px;padding:10px 12px;font-weight:800;cursor:pointer}
+    .b1{background:var(--accent);color:#fff}
+    .b2{background:#eef1f6;color:#0f172a}
+    .b3{background:#111827;color:#fff}
+    .danger{background:#dc2626;color:#fff}
+
+    .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+    select,input{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+    .muted{color:var(--muted);font-size:12px}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+    .chip{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#fafbff;
+      font-size:12px;font-weight:900
+    }
+    .chip.ok{color:var(--ok)}
+    .chip.warn{color:var(--warn)}
+    .chip.bad{color:var(--bad)}
+    .wrap{white-space:pre-line}
+
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow);margin-top:12px}
+    table{width:100%;border-collapse:separate;border-spacing:0;min-width:1400px}
+    th,td{padding:10px 10px;border-bottom:1px solid var(--grid);border-right:1px solid var(--grid);vertical-align:top}
+    th:first-child,td:first-child{border-left:1px solid var(--grid)}
+    thead th{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line);font-size:12px;color:#334155;text-align:left}
+    tbody tr:nth-child(odd){background:#fafcff}
+    tbody tr:hover{background:#f4f6ff}
+    .mini{
+      padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:900;font-size:12px;
+    }
+    .mini.danger{border-color:#fecaca;background:#fff5f5;color:#7f1d1d}
+    .rowbtns{display:flex;gap:6px;flex-wrap:wrap}
+
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+    @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr);table{min-width:1100px}}}
+    @media(max-width:640px){.kpis{grid-template-columns:1fr}}
+    .card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px}
+    .kpi{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .kpi .label{font-size:12px;color:var(--muted)}
+    .kpi .value{font-size:26px;font-weight:900}
+    .pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#fafbff}
+    .pill.ok{color:var(--ok)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)}
+
+    /* ===== Modal ===== */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,.55);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+    .modal{
+      width:min(1080px, 100%);background:#fff;border-radius:18px;box-shadow:0 30px 80px rgba(2,6,23,.35);
+      border:1px solid rgba(255,255,255,.35);overflow:hidden;
+    }
+    .modal .hd{
+      padding:14px 16px;background:#0b1220;color:#e5e7eb;display:flex;align-items:center;justify-content:space-between;gap:10px
+    }
+    .modal .hd b{font-size:14px}
+    .modal .bd{padding:14px 16px}
+    .modal .ft{padding:14px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;background:#f8fafc}
+    .form{display:grid;grid-template-columns: 150px 1fr 150px 1fr;gap:10px;align-items:start}
+    .form label{font-size:12px;color:#475569;margin-top:6px}
+    .form input,.form select,.form textarea{
+      width:100%;padding:10px 10px;border-radius:12px;border:1px solid var(--line);outline:none;background:#fff;
+    }
+    .form textarea{min-height:88px;resize:vertical}
+    .block{
+      grid-column:1/-1;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px;
+      background:#fbfdff;
+    }
+    .block h3{margin:0 0 8px 0;font-size:13px}
+    .grid3{display:grid;grid-template-columns: 1fr 1fr 1fr;gap:10px}
+    @media(max-width:860px){.form{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}}
+    .chk{display:flex;gap:8px;align-items:center}
+    .chk input{width:auto}
+    .hint{font-size:12px;color:#64748b;margin-top:6px}
+
+    @media print{
+      .sidebar,.right,.filters,.mini,.b1,.b2,.b3,.danger{display:none!important}
+      .content{margin:0;width:100%;padding:0}
+      .card,.table-wrap{box-shadow:none}
+      thead th{position:static}
+    }
+  </style>
+</head>
+
+<body>
+<div class="layout">
+
+  <!-- ===== SIDEBAR (GIỮ NGUYÊN) ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">📋</div>
+      <div>
+        <div class="t">KIỂM ĐỊNH THIẾT BỊ</div>
+        <div class="sb-sub">Menu danh mục</div>
+      </div>
+    </div>
+
+    <div class="sb-group">TỔNG QUAN</div>
+    <a class="sb-item" href="dashboard.html">
+      <div class="sb-ico">📊</div>
+      <div class="sb-label">Dashboard toàn nhà máy</div>
+    </a>
+
+    <div class="sb-group">DANH MỤC</div>
+    <a class="sb-item" href="equipment_ptn.html"><div class="sb-ico">🔬</div><div class="sb-label">Thiết bị Phòng thí nghiệm</div></a>
+    <a class="sb-item" href="equipment_meter.html"><div class="sb-ico">⚡</div><div class="sb-label">Thiết bị đo đếm điện năng</div></a>
+    <a class="sb-item" href="equipment_safety.html"><div class="sb-ico">🦺</div><div class="sb-label">Thiết bị An toàn – ATLĐ</div></a>
+<a class="sb-item" href="equipment_tt02.html"><div class="sb-ico">📜</div><div class="sb-label">Thiết bị theo Thông tư 02</div></a>
+
+    <a class="sb-item active" href="equipment_nghiemngat.html"><div class="sb-ico">⚠️</div><div class="sb-label">Thiết bị yêu cầu nghiêm ngặt</div></a>
+
+    <div class="ccdc-wrap">
+      <div class="ccdc-head open" id="ccdcHead" onclick="toggleCCDC()">
+        <div class="left">
+          <span style="width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);display:grid;place-items:center">🧰</span>
+          <span>CCDC</span>
+        </div>
+        <div class="caret"></div>
+      </div>
+      <div class="ccdc-body open" id="ccdcBody">
+        <a class="unit-item" href="ccdc.html">
+          <span class="unit-name">Mở Danh mục CCDC</span>
+          <span class="badge">↗</span>
+        </a>
+        <div class="unit-list" id="unitListDash">
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">TND</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">SCD</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">KTAT</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">PXVH</span><span class="badge">•</span></a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== CONTENT ===== -->
+  <main class="content">
+    <header>
+      <div class="top">
+        <div>
+          <h1>⚠️ Thiết bị yêu cầu nghiêm ngặt – Danh mục & Kế hoạch</h1>
+          <div class="sub">Nhập liệu giống PTN (HC/KD/TN). Xuất “Kế hoạch kiểm định” Excel theo năm.</div>
+        </div>
+
+        <div class="right">
+          <button class="b1" id="btnAddTop">+ Thêm mới</button>
+          <button class="b2" id="btnPlan">Xuất kế hoạch Excel</button>
+          <button class="b2" id="btnExport">Xuất danh mục Excel</button>
+          <button class="b2" id="btnPrint">🖨️ In</button>
+          <button class="danger" id="btnDeleteAll">Xóa tất cả</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <span class="muted">Đơn vị:</span>
+        <select id="unitFilter"><option value="">Tất cả</option></select>
+
+        <span class="muted">Nhóm:</span>
+        <select id="groupFilter">
+          <option value="">Tất cả</option>
+          <option>Thiết bị nâng</option>
+          <option>Thiết bị áp lực</option>
+          <option>Đèn chiếu sáng phòng nổ</option>
+          <option>Ca nô</option>
+        </select>
+
+        <span class="muted">Trạng thái:</span>
+        <select id="dueFilter">
+          <option value="">Tất cả</option>
+          <option value="bad">Quá hạn</option>
+          <option value="warn">Sắp đến hạn (≤ mốc)</option>
+          <option value="ok">Còn hạn</option>
+        </select>
+
+        <span class="muted">Mốc cảnh báo (ngày):</span>
+        <input id="warnDays" type="number" min="1" step="1" value="45" style="width:110px"/>
+
+        <span class="muted">Tìm:</span>
+        <input id="q" placeholder="Tên / Mã / ghi chú / tính năng..." style="min-width:260px;flex:1"/>
+
+        <button class="b3" id="btnDeleteSel">Xóa chọn</button>
+
+        <span class="muted">Năm KH:</span>
+        <input id="planYear" type="number" style="width:110px" />
+      </div>
+    </header>
+
+    <div class="kpis">
+      <div class="card"><div class="kpi"><div><div class="label">Tổng thiết bị</div><div class="value" id="kTotal">0</div></div><span class="pill">Tổng</span></div></div>
+      <div class="card"><div class="kpi"><div><div class="label">Quá hạn (worst)</div><div class="value" id="kBad">0</div></div><span class="pill bad">❌</span></div></div>
+      <div class="card"><div class="kpi"><div><div class="label">Sắp đến hạn</div><div class="value" id="kWarn">0</div></div><span class="pill warn">⚠️</span></div></div>
+      <div class="card"><div class="kpi"><div><div class="label">OK</div><div class="value" id="kOk">0</div></div><span class="pill ok">✅</span></div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:56px"><input type="checkbox" id="ckAll" /></th>
+            <th style="width:70px">STT</th>
+            <th style="width:320px">Tên thiết bị</th>
+            <th style="width:170px">Mã thiết bị</th>
+            <th style="width:380px">Tính năng / đặc trưng</th>
+            <th style="width:150px">Loại áp dụng</th>
+            <th style="width:170px">Nhóm</th>
+            <th style="width:140px">Đơn vị</th>
+            <th style="width:210px">Chu kỳ (tháng)</th>
+            <th style="width:210px">Gần nhất</th>
+            <th style="width:210px">Đến hạn</th>
+            <th style="width:140px">Trạng thái</th>
+            <th style="width:200px">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- ===== MODAL THÊM/SỬA (GIỐNG PTN) ===== -->
+<div class="overlay" id="ov">
+  <div class="modal">
+    <div class="hd">
+      <b id="mTitle">Thêm thiết bị</b>
+      <button class="mini" id="mClose">Đóng</button>
+    </div>
+    <div class="bd">
+      <div class="form">
+        <label>STT</label>
+        <input id="f_stt" placeholder="vd: 1" />
+
+        <label>Nhóm</label>
+        <select id="f_group">
+          <option>Thiết bị nâng</option>
+          <option>Thiết bị áp lực</option>
+          <option>Đèn chiếu sáng phòng nổ</option>
+          <option>Ca nô</option>
+        </select>
+
+        <label>Tên thiết bị</label>
+        <input id="f_ten" placeholder="vd: Thang máy Nhà máy ĐN3" />
+
+        <label>Mã thiết bị</label>
+        <input id="f_ma" placeholder="vd: TĐĐN/TB/NN/01" />
+
+        <label>Tính năng / đặc trưng</label>
+        <textarea id="f_tinhNang" placeholder="Dán thông số kỹ thuật / tính năng / đặc trưng..."></textarea>
+
+        <label>Loại áp dụng</label>
+        <select id="f_loai">
+          <option value="Hiệu chuẩn">Hiệu chuẩn</option>
+          <option value="Kiểm định">Kiểm định</option>
+          <option value="Thí nghiệm">Thí nghiệm</option>
+          <option value="Bảo trì">Bảo trì</option>
+          <option value="Khác">Khác</option>
+        </select>
+
+        <label>Đơn vị</label>
+        <select id="f_unit"></select>
+
+        <label>Ghi chú</label>
+        <textarea id="f_note" placeholder="Vị trí, số xe, tình trạng..."></textarea>
+
+        <div class="block">
+          <h3>Chu kỳ – Ngày gần nhất (giống PTN)</h3>
+          <div class="grid3">
+            <div>
+              <div class="chk"><input id="f_hasHC" type="checkbox" checked> <b>Hiệu chuẩn (HC)</b></div>
+              <div class="hint">Chu kỳ (tháng)</div>
+              <input id="f_ckHC" type="number" min="0" step="1" value="12">
+              <div class="hint">Ngày gần nhất</div>
+              <input id="f_lastHC" type="date">
+              <div class="hint">Đến hạn (tự tính)</div>
+              <input id="f_nextHC" type="date" disabled>
+            </div>
+
+            <div>
+              <div class="chk"><input id="f_hasKD" type="checkbox"> <b>Kiểm định (KD)</b></div>
+              <div class="hint">Chu kỳ (tháng)</div>
+              <input id="f_ckKD" type="number" min="0" step="1" value="12">
+              <div class="hint">Ngày gần nhất</div>
+              <input id="f_lastKD" type="date">
+              <div class="hint">Đến hạn (tự tính)</div>
+              <input id="f_nextKD" type="date" disabled>
+            </div>
+
+            <div>
+              <div class="chk"><input id="f_hasTN" type="checkbox"> <b>Thí nghiệm (TN)</b></div>
+              <div class="hint">Chu kỳ (tháng)</div>
+              <input id="f_ckTN" type="number" min="0" step="1" value="12">
+              <div class="hint">Ngày gần nhất</div>
+              <input id="f_lastTN" type="date">
+              <div class="hint">Đến hạn (tự tính)</div>
+              <input id="f_nextTN" type="date" disabled>
+            </div>
+          </div>
+          <div class="hint">Gợi ý: nhập “Ngày gần nhất” → hệ thống tự tính “Đến hạn”.</div>
+        </div>
+      </div>
+    </div>
+    <div class="ft">
+      <button class="b2" id="mAuto">Tính hạn</button>
+      <button class="b2" id="mCancel">Hủy</button>
+      <button class="b1" id="mSave">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================
+   KEY + STATE
+========================= */
+const KEY_V2 = "equipment_nghiemngat_v2";
+const KEY_V1 = "equipment_nghiemngat_v1"; // migrate từ bản cũ nếu có
+
+let state = loadState() || { units:["PXVH","PXSC","HCLĐ"], items:[] };
+if(!Array.isArray(state.units)) state.units = ["PXVH","PXSC","HCLĐ"];
+if(!Array.isArray(state.items)) state.items = [];
+
+const $ = (id)=>document.getElementById(id);
+
+function loadState(){
+  // Ưu tiên v2
+  try{
+    const raw2 = localStorage.getItem(KEY_V2);
+    if(raw2){
+      const obj = JSON.parse(raw2);
+      if(obj && Array.isArray(obj.items) && Array.isArray(obj.units)) return obj;
+    }
+  }catch(e){}
+
+  // Migrate v1 -> v2 (nếu có)
+  try{
+    const raw1 = localStorage.getItem(KEY_V1);
+    if(!raw1) return null;
+    const obj1 = JSON.parse(raw1);
+    if(!obj1) return null;
+
+    // v1 có thể là {units, items} hoặc chỉ là items
+    let units = obj1.units || ["PXVH","PXSC","HCLĐ"];
+    let items = obj1.items || (Array.isArray(obj1) ? obj1 : []);
+
+    // convert schema v1 (name/next/cycle/last/spec/apply...) -> schema PTN-like
+    const conv = items.map(it=>{
+      const hasHC = true;
+      const ckHC = Number(it.cycle||12) || 12;
+      const lastHC = myToISO(it.last) || isoTodayMinus(30);
+      const nextHC = addMonthsISO(lastHC, ckHC);
+      return {
+        id: it.id || uid(),
+        stt: it.stt || "",
+        ten: it.name || it.ten || "",
+        ma: it.code || it.ma || "",
+        tinhNang: it.spec || it.tinhNang || "",
+        loaiApDung: it.apply || it.loaiApDung || "Kiểm định",
+        group: it.group || "Thiết bị nâng",
+        unit: it.unit || (units[0]||"PXVH"),
+        note: it.note || "",
+        hasHC, ckHC, lastHC, nextHC,
+        hasKD: false, ckKD: 12, lastKD: "", nextKD: "",
+        hasTN: false, ckTN: 12, lastTN: "", nextTN: ""
+      };
+    });
+
+    const out = { units, items: conv };
+    localStorage.setItem(KEY_V2, JSON.stringify(out));
+    return out;
+  }catch(e){
+    return null;
+  }
+}
+
+function storeState(){
+  localStorage.setItem(KEY_V2, JSON.stringify(state));
+}
+
+function uid(){ return Math.random().toString(16).slice(2)+Date.now().toString(16); }
+
+function toggleCCDC(){
+  $("ccdcHead").classList.toggle("open");
+  $("ccdcBody").classList.toggle("open");
+}
+
+/* =========================
+   DATE HELPERS (ISO yyyy-mm-dd)
+========================= */
+function isoToday(){
+  const d = new Date(); d.setHours(0,0,0,0);
+  return d.toISOString().slice(0,10);
+}
+function isoTodayMinus(days){
+  const d = new Date(); d.setHours(0,0,0,0);
+  d.setDate(d.getDate()-days);
+  return d.toISOString().slice(0,10);
+}
+function addMonthsISO(iso, months){
+  if(!iso || !months) return "";
+  const d = new Date(iso+"T00:00:00");
+  if(isNaN(d)) return "";
+  const day = d.getDate();
+  d.setMonth(d.getMonth()+Number(months));
+  if(d.getDate()<day) d.setDate(0);
+  return d.toISOString().slice(0,10);
+}
+function diffDays(iso){
+  if(!iso) return null;
+  const t=new Date(); t.setHours(0,0,0,0);
+  const d=new Date(iso+"T00:00:00");
+  if(isNaN(d)) return null;
+  return Math.floor((d - t)/(1000*3600*24));
+}
+function myToISO(my){
+  // hỗ trợ mm/yyyy
+  if(!my) return "";
+  my = (""+my).trim();
+  const m = my.match(/^(\d{2})\/(\d{4})$/);
+  if(!m) return "";
+  return `${m[2]}-${m[1]}-01`;
+}
+
+/* =========================
+   STATUS / WORST
+========================= */
+function nextWorst(it){
+  const arr = [];
+  if(it.hasHC && it.nextHC) arr.push(it.nextHC);
+  if(it.hasKD && it.nextKD) arr.push(it.nextKD);
+  if(it.hasTN && it.nextTN) arr.push(it.nextTN);
+  if(!arr.length) return "";
+  arr.sort();
+  return arr[0];
+}
+function classifyWorst(it, warnDays){
+  const w = nextWorst(it);
+  if(!w) return "none";
+  const d = diffDays(w);
+  if(d==null) return "none";
+  if(d < 0) return "bad";
+  if(d <= warnDays) return "warn";
+  return "ok";
+}
+function chipFor(cls){
+  if(cls==="bad") return `<span class="chip bad">Quá hạn</span>`;
+  if(cls==="warn") return `<span class="chip warn">Sắp hạn</span>`;
+  if(cls==="ok") return `<span class="chip ok">OK</span>`;
+  return `<span class="chip">—</span>`;
+}
+function fmtCycles(it){
+  const a=[];
+  if(it.hasHC) a.push(`HC: ${it.ckHC||""}`);
+  if(it.hasKD) a.push(`KD: ${it.ckKD||""}`);
+  if(it.hasTN) a.push(`TN: ${it.ckTN||""}`);
+  return a.join("  ");
+}
+function fmtLast(it){
+  const a=[];
+  if(it.hasHC) a.push(`HC: ${it.lastHC||""}`);
+  if(it.hasKD) a.push(`KD: ${it.lastKD||""}`);
+  if(it.hasTN) a.push(`TN: ${it.lastTN||""}`);
+  return a.join("\n");
+}
+function fmtNext(it){
+  const a=[];
+  if(it.hasHC) a.push(`HC: ${it.nextHC||""}`);
+  if(it.hasKD) a.push(`KD: ${it.nextKD||""}`);
+  if(it.hasTN) a.push(`TN: ${it.nextTN||""}`);
+  return a.join("\n");
+}
+
+/* =========================
+   UI BIND
+========================= */
+function rebuildUnitOptions(){
+  const uf = $("unitFilter");
+  const cu = uf.value;
+  uf.innerHTML = `<option value="">Tất cả</option>` + state.units.map(u=>`<option>${u}</option>`).join("");
+  if(state.units.includes(cu)) uf.value = cu;
+
+  $("f_unit").innerHTML = state.units.map(u=>`<option>${u}</option>`).join("");
+}
+
+function escapeHtml(s){
+  return (s??"").toString()
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+
+function applyFilters(){
+  const q = ($("q").value||"").toLowerCase().trim();
+  const unit = $("unitFilter").value || "";
+  const grp = $("groupFilter").value || "";
+  const due = $("dueFilter").value || "";
+  const warnDays = Number($("warnDays").value||45);
+
+  let list = state.items.slice();
+  if(unit) list = list.filter(it=>it.unit===unit);
+  if(grp) list = list.filter(it=>it.group===grp);
+
+  if(q){
+    list = list.filter(it=>{
+      const blob = [it.ten,it.ma,it.note,it.tinhNang,it.loaiApDung,it.group,it.unit].join(" ").toLowerCase();
+      return blob.includes(q);
+    });
+  }
+
+  if(due){
+    list = list.filter(it => classifyWorst(it, warnDays) === due);
+  }
+
+  // sort theo worst date
+  list.sort((a,b)=>{
+    const wa = nextWorst(a) || "9999-12-31";
+    const wb = nextWorst(b) || "9999-12-31";
+    if(wa!==wb) return wa.localeCompare(wb);
+    return (Number(a.stt)||0) - (Number(b.stt)||0);
+  });
+
+  return list;
+}
+
+function render(){
+  rebuildUnitOptions();
+
+  const warnDays = Number($("warnDays").value||45);
+  const list = applyFilters();
+
+  // KPI
+  let bad=0,warn=0,ok=0;
+  for(const it of list){
+    const c = classifyWorst(it, warnDays);
+    if(c==="bad") bad++;
+    else if(c==="warn") warn++;
+    else if(c==="ok") ok++;
+  }
+  $("kTotal").textContent = list.length;
+  $("kBad").textContent = bad;
+  $("kWarn").textContent = warn;
+  $("kOk").textContent = ok;
+
+  // Body
+  const tb = $("tbody");
+  tb.innerHTML = "";
+
+  if(!list.length){
+    tb.innerHTML = `<tr><td colspan="13" class="muted">Không có dữ liệu.</td></tr>`;
+    storeState();
+    return;
+  }
+
+  for(const it of list){
+    const cls = classifyWorst(it, warnDays);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input type="checkbox" class="ckRow" data-id="${it.id}"></td>
+      <td class="mono">${escapeHtml(it.stt||"")}</td>
+      <td>
+        <div style="font-weight:900">${escapeHtml(it.ten||"")}</div>
+        ${it.note?`<div class="muted" style="margin-top:6px"><b>Ghi chú:</b> ${escapeHtml(it.note)}</div>`:""}
+      </td>
+      <td class="mono">${escapeHtml(it.ma||"")}</td>
+      <td class="muted wrap">${escapeHtml(it.tinhNang||"")}</td>
+      <td>${it.loaiApDung?`<span class="chip">${escapeHtml(it.loaiApDung)}</span>`:`<span class="muted">—</span>`}</td>
+      <td>${escapeHtml(it.group||"")}</td>
+      <td><b>${escapeHtml(it.unit||"")}</b></td>
+      <td class="mono">${escapeHtml(fmtCycles(it))}</td>
+      <td class="mono wrap">${escapeHtml(fmtLast(it))}</td>
+      <td class="mono wrap">${escapeHtml(fmtNext(it))}</td>
+      <td>${chipFor(cls)}</td>
+      <td>
+        <div class="rowbtns">
+          <button class="mini" data-act="edit" data-id="${it.id}">Sửa</button>
+          <button class="mini danger" data-act="del" data-id="${it.id}">Xóa</button>
+        </div>
+      </td>
+    `;
+    tb.appendChild(tr);
+  }
+
+  tb.querySelectorAll("button[data-act]").forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = btn.getAttribute("data-id");
+      const act = btn.getAttribute("data-act");
+      if(act==="edit") openModal(id);
+      if(act==="del") delItem(id);
+    };
+  });
+
+  // ckAll sync
+  $("ckAll").checked = false;
+
+  storeState();
+}
+
+/* =========================
+   MODAL (ADD/EDIT)
+========================= */
+let editingId = null;
+
+function openModal(id=null){
+  editingId = id;
+  const isEdit = !!id;
+  $("mTitle").textContent = isEdit ? "Sửa thiết bị" : "Thêm thiết bị";
+
+  const it = isEdit ? state.items.find(x=>x.id===id) : null;
+
+  $("f_stt").value = it?.stt || "";
+  $("f_group").value = it?.group || "Thiết bị nâng";
+  $("f_ten").value = it?.ten || "";
+  $("f_ma").value = it?.ma || "";
+  $("f_tinhNang").value = it?.tinhNang || "";
+  $("f_loai").value = it?.loaiApDung || "Kiểm định";
+  $("f_unit").value = it?.unit || (state.units[0]||"PXVH");
+  $("f_note").value = it?.note || "";
+
+  $("f_hasHC").checked = it?.hasHC ?? true;
+  $("f_ckHC").value = it?.ckHC ?? 12;
+  $("f_lastHC").value = it?.lastHC || isoTodayMinus(30);
+  $("f_nextHC").value = it?.nextHC || addMonthsISO($("f_lastHC").value, $("f_ckHC").value);
+
+  $("f_hasKD").checked = it?.hasKD ?? false;
+  $("f_ckKD").value = it?.ckKD ?? 12;
+  $("f_lastKD").value = it?.lastKD || "";
+  $("f_nextKD").value = it?.nextKD || (it?.lastKD ? addMonthsISO(it.lastKD, it.ckKD) : "");
+
+  $("f_hasTN").checked = it?.hasTN ?? false;
+  $("f_ckTN").value = it?.ckTN ?? 12;
+  $("f_lastTN").value = it?.lastTN || "";
+  $("f_nextTN").value = it?.nextTN || (it?.lastTN ? addMonthsISO(it.lastTN, it.ckTN) : "");
+
+  syncEnableBlocks();
+  $("ov").style.display="flex";
+}
+
+function closeModal(){ $("ov").style.display="none"; }
+
+function syncEnableBlocks(){
+  const on = (id)=>$(id).checked;
+  const setDis = (ids, dis)=>ids.forEach(x=>$(x).disabled = dis);
+
+  setDis(["f_ckHC","f_lastHC"], !on("f_hasHC"));
+  setDis(["f_ckKD","f_lastKD"], !on("f_hasKD"));
+  setDis(["f_ckTN","f_lastTN"], !on("f_hasTN"));
+
+  calcModalNext();
+}
+
+function calcModalNext(){
+  // HC
+  if($("f_hasHC").checked){
+    $("f_nextHC").value = addMonthsISO($("f_lastHC").value, $("f_ckHC").value);
+  }else $("f_nextHC").value = "";
+
+  // KD
+  if($("f_hasKD").checked && $("f_lastKD").value){
+    $("f_nextKD").value = addMonthsISO($("f_lastKD").value, $("f_ckKD").value);
+  }else $("f_nextKD").value = "";
+
+  // TN
+  if($("f_hasTN").checked && $("f_lastTN").value){
+    $("f_nextTN").value = addMonthsISO($("f_lastTN").value, $("f_ckTN").value);
+  }else $("f_nextTN").value = "";
+}
+
+function saveModal(){
+  const ten = ($("f_ten").value||"").trim();
+  if(!ten) return toast("Thiếu tên thiết bị!", false);
+
+  const obj = {
+    id: editingId || uid(),
+    stt: ($("f_stt").value||"").trim(),
+    group: $("f_group").value,
+    ten,
+    ma: ($("f_ma").value||"").trim(),
+    tinhNang: ($("f_tinhNang").value||"").trim(),
+    loaiApDung: $("f_loai").value,
+    unit: $("f_unit").value,
+    note: ($("f_note").value||"").trim(),
+
+    hasHC: $("f_hasHC").checked,
+    ckHC: Number($("f_ckHC").value||0) || 0,
+    lastHC: $("f_hasHC").checked ? ($("f_lastHC").value||"") : "",
+    nextHC: $("f_hasHC").checked ? ($("f_nextHC").value||"") : "",
+
+    hasKD: $("f_hasKD").checked,
+    ckKD: Number($("f_ckKD").value||0) || 0,
+    lastKD: $("f_hasKD").checked ? ($("f_lastKD").value||"") : "",
+    nextKD: $("f_hasKD").checked ? ($("f_nextKD").value||"") : "",
+
+    hasTN: $("f_hasTN").checked,
+    ckTN: Number($("f_ckTN").value||0) || 0,
+    lastTN: $("f_hasTN").checked ? ($("f_lastTN").value||"") : "",
+    nextTN: $("f_hasTN").checked ? ($("f_nextTN").value||"") : ""
+  };
+
+  if(editingId){
+    const idx = state.items.findIndex(x=>x.id===editingId);
+    if(idx>=0) state.items[idx] = obj;
+  }else{
+    state.items.push(obj);
+  }
+
+  storeState();
+  closeModal();
+  toast("Đã lưu!");
+  render();
+}
+
+function delItem(id){
+  if(!confirm("Xóa thiết bị này?")) return;
+  state.items = state.items.filter(x=>x.id!==id);
+  storeState();
+  toast("Đã xóa!");
+  render();
+}
+
+/* =========================
+   CHECKBOX SELECT / DELETE
+========================= */
+function getSelectedIds(){
+  return Array.from(document.querySelectorAll(".ckRow:checked")).map(x=>x.getAttribute("data-id"));
+}
+function deleteSelected(){
+  const ids = getSelectedIds();
+  if(!ids.length) return toast("Chưa chọn dòng nào!", false);
+  if(!confirm(`Xóa ${ids.length} dòng đã chọn?`)) return;
+  state.items = state.items.filter(it=>!ids.includes(it.id));
+  storeState();
+  toast("Đã xóa dòng đã chọn!");
+  render();
+}
+
+/* =========================
+   EXPORT EXCEL
+========================= */
+function exportDanhMucExcel(){
+  const warnDays = Number($("warnDays").value||45);
+  const list = applyFilters().map(it=>{
+    const cls = classifyWorst(it, warnDays);
+    return {
+      "STT": it.stt,
+      "Tên thiết bị": it.ten,
+      "Mã thiết bị": it.ma,
+      "Tính năng/đặc trưng": it.tinhNang,
+      "Loại áp dụng": it.loaiApDung,
+      "Nhóm": it.group,
+      "Đơn vị": it.unit,
+      "Chu kỳ (tháng)": fmtCycles(it),
+      "Gần nhất": fmtLast(it),
+      "Đến hạn": fmtNext(it),
+      "Hạn sớm nhất": nextWorst(it),
+      "Trạng thái": cls==="bad"?"Quá hạn":cls==="warn"?"Sắp hạn":cls==="ok"?"OK":"—",
+      "Ghi chú": it.note
+    };
+  });
+
+  const ws = XLSX.utils.json_to_sheet(list);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "DanhMuc");
+  XLSX.writeFile(wb, "TB_NghiemNgat_DanhMuc.xlsx");
+  toast("Đã xuất danh mục Excel!");
+}
+
+function exportKeHoachExcel(){
+  const year = Number($("planYear").value) || (new Date().getFullYear());
+  const warnDays = Number($("warnDays").value||45);
+
+  const rows = [];
+  for(const it of state.items){
+    const pushJob = (loai, has, last, ck, next)=>{
+      if(!has) return;
+      if(!next) return;
+      const y = Number(next.slice(0,4));
+      if(y !== year) return;
+
+      const d = diffDays(next);
+      const st = (d<0) ? "Quá hạn" : (d<=warnDays ? "Sắp đến hạn" : "OK");
+
+      rows.push({
+        "Năm": year,
+        "Nhóm": it.group,
+        "Đơn vị": it.unit,
+        "Tên thiết bị": it.ten,
+        "Mã thiết bị": it.ma,
+        "Hạng mục": loai,
+        "Chu kỳ (tháng)": ck || "",
+        "Ngày gần nhất": last || "",
+        "Ngày đến hạn": next || "",
+        "Trạng thái": st,
+        "Loại áp dụng": it.loaiApDung,
+        "Tính năng/đặc trưng": it.tinhNang,
+        "Ghi chú": it.note
+      });
+    };
+
+    pushJob("Hiệu chuẩn (HC)", it.hasHC, it.lastHC, it.ckHC, it.nextHC);
+    pushJob("Kiểm định (KD)", it.hasKD, it.lastKD, it.ckKD, it.nextKD);
+    pushJob("Thí nghiệm (TN)", it.hasTN, it.lastTN, it.ckTN, it.nextTN);
+  }
+
+  rows.sort((a,b)=>{
+    const da = a["Ngày đến hạn"] || "9999-12-31";
+    const db = b["Ngày đến hạn"] || "9999-12-31";
+    return da.localeCompare(db);
+  });
+
+  const ws = XLSX.utils.json_to_sheet(rows.length?rows:[{"Năm":year,"Ghi chú":"Không có hạng mục đến hạn trong năm."}]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "KeHoach");
+  XLSX.writeFile(wb, `KeHoach_KiemDinh_NghiemNgat_${year}.xlsx`);
+  toast("Đã xuất kế hoạch Excel!");
+}
+
+/* =========================
+   TOAST
+========================= */
+function toast(msg, ok=true){
+  let el = document.getElementById("toast");
+  if(!el){
+    el = document.createElement("div");
+    el.id="toast";
+    el.style.position="fixed";
+    el.style.left="50%";
+    el.style.bottom="18px";
+    el.style.transform="translateX(-50%)";
+    el.style.padding="10px 12px";
+    el.style.borderRadius="12px";
+    el.style.color="#fff";
+    el.style.fontWeight="900";
+    el.style.boxShadow="0 18px 50px rgba(2,8,23,.35)";
+    el.style.zIndex="9999";
+    el.style.opacity="0";
+    el.style.transition="all .22s ease";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.background = ok ? "#16a34a" : "#dc2626";
+  el.style.opacity="1";
+  el.style.bottom="26px";
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(()=>{ el.style.opacity="0"; el.style.bottom="18px"; }, 1600);
+}
+
+/* =========================
+   EVENTS
+========================= */
+$("btnAddTop").onclick = ()=>openModal(null);
+$("btnPrint").onclick = ()=>window.print();
+$("btnExport").onclick = exportDanhMucExcel;
+$("btnPlan").onclick = exportKeHoachExcel;
+$("btnDeleteSel").onclick = deleteSelected;
+
+$("btnDeleteAll").onclick = ()=>{
+  if(!state.items.length) return toast("Danh mục trống.", false);
+  if(!confirm("Xóa TẤT CẢ dữ liệu danh mục nghiêm ngặt?")) return;
+  state.items = [];
+  storeState();
+  toast("Đã xóa tất cả!");
+  render();
+};
+
+$("mClose").onclick = closeModal;
+$("mCancel").onclick = closeModal;
+$("mAuto").onclick = ()=>{ calcModalNext(); toast("Đã tính hạn."); };
+$("mSave").onclick = saveModal;
+
+$("f_hasHC").onchange = syncEnableBlocks;
+$("f_hasKD").onchange = syncEnableBlocks;
+$("f_hasTN").onchange = syncEnableBlocks;
+
+["f_ckHC","f_lastHC","f_ckKD","f_lastKD","f_ckTN","f_lastTN"].forEach(id=>{
+  $(id).addEventListener("input", calcModalNext);
+});
+
+["q","unitFilter","groupFilter","dueFilter","warnDays"].forEach(id=>{
+  $(id).addEventListener("input", render);
+  $(id).addEventListener("change", render);
+});
+
+$("ckAll").onchange = ()=>{
+  const on = $("ckAll").checked;
+  document.querySelectorAll(".ckRow").forEach(x=>x.checked = on);
+};
+
+document.addEventListener("change", (e)=>{
+  if(e.target && e.target.classList && e.target.classList.contains("ckRow")){
+    const all = Array.from(document.querySelectorAll(".ckRow"));
+    const sel = all.filter(x=>x.checked).length;
+    $("ckAll").checked = (sel>0 && sel===all.length);
+  }
+});
+
+(function init(){
+  $("planYear").value = (new Date().getFullYear());
+  rebuildUnitOptions();
+  render();
+})();
+
+function rebuildUnitOptions(){ rebuildUnitOptions = ()=>{}; } // avoid duplicate name
+function rebuildUnitOptions(){
+  rebuildUnitOptions = ()=>{};
+  rebuildUnitOptions();
+}
+function rebuildUnitOptions(){
+  // (thực tế dùng hàm rebuildUnitOptions() đã có trong render(), giữ an toàn)
+}
+
+/* Fix: dùng rebuildUnitOptions đúng */
+function rebuildUnitOptions(){
+  const uf = $("unitFilter");
+  const cur = uf.value;
+  uf.innerHTML = `<option value="">Tất cả</option>` + state.units.map(u=>`<option>${u}</option>`).join("");
+  if(state.units.includes(cur)) uf.value = cur;
+
+  $("f_unit").innerHTML = state.units.map(u=>`<option>${u}</option>`).join("");
+}
+</script>
+</body>
+</html>

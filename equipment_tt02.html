@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Thiết bị theo Thông tư 02 (BCT)</title>
+
+  <!-- XLSX: Import/Export Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f6f8fb;--card:#fff;--text:#0f172a;--muted:#667085;--accent:#4f46e5;
+      --ok:#16a34a;--warn:#ea580c;--bad:#dc2626;--line:#e6e8ee;--grid:#edf1f6;--shadow:0 10px 30px rgba(2,8,23,.06);
+
+      /* Sidebar theme */
+      --sb:#0b1220;
+      --sb2:#0f1b2d;
+      --sbText:#e5e7eb;
+      --sbMuted:#9aa8c2;
+      --sbItem:rgba(255,255,255,.045);
+      --sbItemHover:rgba(79,70,229,.22);
+      --sbItemActive:rgba(79,70,229,.46);
+      --sbStroke:rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    a{color:inherit;text-decoration:none}
+    .layout{display:flex;min-height:100vh}
+
+    /* ===== Sidebar ===== */
+    .sidebar{
+      width:290px;background:linear-gradient(180deg,var(--sb),var(--sb2));
+      color:#fff;position:fixed;inset:0 auto 0 0;padding:12px;overflow:auto
+    }
+    .brand{display:flex;align-items:center;gap:10px;padding:10px 10px 12px;border-bottom:1px solid var(--sbStroke);margin-bottom:10px}
+    .brand .logo{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.10);display:grid;place-items:center;font-weight:800;font-size:16px;}
+    .brand .t{font-weight:800;letter-spacing:.2px;font-size:14px;line-height:1.2}
+    .brand .sb-sub{font-size:11px;color:rgba(154,168,194,.9);margin-top:2px}
+
+    .sb-group{font-size:11px;color:rgba(154,168,194,.95);margin:12px 0 8px;padding:0 6px;letter-spacing:.25px;text-transform:uppercase;}
+    .sb-item{
+      display:flex;align-items:center;gap:10px;color:rgba(229,231,235,.92);
+      background:var(--sbItem);padding:9px 10px;border-radius:12px;margin-bottom:6px;
+      border:1px solid transparent;transition:background .15s ease,border-color .15s ease,transform .12s ease;
+    }
+    .sb-item:hover{background:var(--sbItemHover);border-color:rgba(79,70,229,.22);transform:translateY(-1px);}
+    .sb-item.active{background:var(--sbItemActive);border-color:rgba(79,70,229,.25);color:#fff;}
+    .sb-ico{width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);display:grid;place-items:center;font-size:12px;flex:0 0 20px}
+    .sb-label{font-weight:650;font-size:13px;letter-spacing:.1px}
+
+    /* ===== CCDC dropdown ===== */
+    .ccdc-wrap{border-radius:12px;overflow:hidden;margin-top:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.04);}
+    .ccdc-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:8px 10px;background:rgba(255,255,255,.055);
+      cursor:pointer;user-select:none;transition:background .15s ease;
+    }
+    .ccdc-head:hover{background:rgba(255,255,255,.07)}
+    .ccdc-head .left{display:flex;align-items:center;gap:8px;font-weight:700;color:rgba(229,231,235,.92);letter-spacing:.15px;font-size:13px}
+    .ccdc-head .caret{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid rgba(148,163,184,.95);transition:transform .18s ease}
+    .ccdc-head.open .caret{transform:rotate(180deg)}
+    .ccdc-body{padding:6px 8px 8px;display:none}
+    .ccdc-body.open{display:block}
+    .unit-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+    .unit-item{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.05);color:rgba(229,231,235,.9);
+      cursor:pointer;text-decoration:none;font-size:12.5px;
+      transition:background .15s ease,border-color .15s ease,transform .12s ease;
+    }
+    .unit-item:hover{background:rgba(79,70,229,.20);border-color:rgba(79,70,229,.20);transform:translateY(-1px)}
+    .unit-item.active{background:rgba(79,70,229,.42);border-color:rgba(79,70,229,.35);color:#fff}
+    .unit-name{font-weight:650;letter-spacing:.15px}
+    .badge{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}
+
+    /* ===== Content ===== */
+    .content{margin-left:290px;width:calc(100% - 290px);padding:18px 18px 40px}
+    header{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
+    header .top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    h1{margin:0;font-size:20px;color:#0f172a}
+    .sub{color:var(--muted);font-size:12px;margin-top:6px}
+    .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    button{border:0;border-radius:10px;padding:10px 12px;font-weight:800;cursor:pointer}
+    .b1{background:var(--accent);color:#fff}
+    .b2{background:#eef1f6;color:#0f172a}
+    .b3{background:#111827;color:#fff}
+    .danger{background:#dc2626;color:#fff}
+
+    .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+    select,input{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+    .muted{color:var(--muted);font-size:12px}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+    .chip{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#fafbff;
+      font-size:12px;font-weight:900
+    }
+    .chip.ok{color:var(--ok)}
+    .chip.warn{color:var(--warn)}
+    .chip.bad{color:var(--bad)}
+    .wrap{white-space:pre-line}
+
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow);margin-top:12px}
+    table{width:100%;border-collapse:separate;border-spacing:0;min-width:1400px}
+    th,td{padding:10px 10px;border-bottom:1px solid var(--grid);border-right:1px solid var(--grid);vertical-align:top}
+    th:first-child,td:first-child{border-left:1px solid var(--grid)}
+    thead th{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line);font-size:12px;color:#334155;text-align:left}
+    tbody tr:nth-child(odd){background:#fafcff}
+    tbody tr:hover{background:#f4f6ff}
+    .mini{padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:900;font-size:12px;}
+    .mini.danger{border-color:#fecaca;background:#fff5f5;color:#7f1d1d}
+    .rowbtns{display:flex;gap:6px;flex-wrap:wrap}
+
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+    @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr);table{min-width:1100px}}}
+    @media(max-width:640px){.kpis{grid-template-columns:1fr}}
+    .card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px}
+    .kpi{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .kpi .label{font-size:12px;color:var(--muted)}
+    .kpi .value{font-size:26px;font-weight:900}
+    .pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#fafbff}
+    .pill.ok{color:var(--ok)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)}
+
+    /* ===== Modal ===== */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,.55);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+    .modal{
+      width:min(1080px, 100%);background:#fff;border-radius:18px;box-shadow:0 30px 80px rgba(2,6,23,.35);
+      border:1px solid rgba(255,255,255,.35);overflow:hidden;
+    }
+    .modal .hd{padding:14px 16px;background:#0b1220;color:#e5e7eb;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .modal .hd b{font-size:14px}
+    .modal .bd{padding:14px 16px}
+    .modal .ft{padding:14px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;background:#f8fafc}
+    .form{display:grid;grid-template-columns: 150px 1fr 150px 1fr;gap:10px;align-items:start}
+    .form label{font-size:12px;color:#475569;margin-top:6px}
+    .form input,.form select,.form textarea{width:100%;padding:10px 10px;border-radius:12px;border:1px solid var(--line);outline:none;background:#fff;}
+    .form textarea{min-height:88px;resize:vertical}
+    .hint{font-size:12px;color:#64748b;margin-top:6px}
+    @media(max-width:860px){.form{grid-template-columns:1fr}}
+
+    /* History list */
+    .hist{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+    .hist .row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--grid);background:#fff}
+    .hist .row:nth-child(odd){background:#fbfdff}
+    .hist .row:last-child{border-bottom:0}
+    .hist .left{min-width:0}
+    .hist .date{font-weight:900}
+    .hist .note{color:#64748b;font-size:12px;margin-top:4px;white-space:pre-line}
+    .hist .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .hr{height:1px;background:var(--line);margin:12px 0}
+
+    @media print{
+      .sidebar,.right,.filters,.mini,.b1,.b2,.b3,.danger{display:none!important}
+      .content{margin:0;width:100%;padding:0}
+      .card,.table-wrap{box-shadow:none}
+      thead th{position:static}
+    }
+  </style>
+</head>
+
+<body>
+<div class="layout">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">📋</div>
+      <div>
+        <div class="t">KIỂM ĐỊNH THIẾT BỊ</div>
+        <div class="sb-sub">Menu danh mục</div>
+      </div>
+    </div>
+
+    <div class="sb-group">TỔNG QUAN</div>
+    <a class="sb-item" href="dashboard.html"><div class="sb-ico">📊</div><div class="sb-label">Dashboard toàn nhà máy</div></a>
+
+    <div class="sb-group">DANH MỤC</div>
+    <a class="sb-item" href="equipment_ptn.html"><div class="sb-ico">🔬</div><div class="sb-label">Thiết bị Phòng thí nghiệm</div></a>
+    <a class="sb-item" href="equipment_meter.html"><div class="sb-ico">⚡</div><div class="sb-label">Thiết bị đo đếm điện năng</div></a>
+    <a class="sb-item" href="equipment_safety_at.html"><div class="sb-ico">🦺</div><div class="sb-label">Thiết bị An toàn – ATLĐ</div></a>
+
+    <a class="sb-item active" href="equipment_tt02.html"><div class="sb-ico">📜</div><div class="sb-label">Thiết bị theo Thông tư 02 (BCT)</div></a>
+
+    <a class="sb-item" href="equipment_nghiemngat.html"><div class="sb-ico">⚠️</div><div class="sb-label">Thiết bị yêu cầu nghiêm ngặt</div></a>
+
+    <div class="ccdc-wrap">
+      <div class="ccdc-head open" id="ccdcHead" onclick="toggleCCDC()">
+        <div class="left">
+          <span style="width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);display:grid;place-items:center">🧰</span>
+          <span>CCDC</span>
+        </div>
+        <div class="caret"></div>
+      </div>
+      <div class="ccdc-body open" id="ccdcBody">
+        <a class="unit-item" href="ccdc.html"><span class="unit-name">Mở Danh mục CCDC</span><span class="badge">↗</span></a>
+        <div class="unit-list" id="unitListDash">
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">TND</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">SCD</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">KTAT</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">PXVH</span><span class="badge">•</span></a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== CONTENT ===== -->
+  <main class="content">
+    <header>
+      <div class="top">
+        <div>
+          <h1>📜 Thiết bị theo Thông tư 02 (BCT) – Danh mục & Kế hoạch</h1>
+          <div class="sub">Import theo file Excel DM. Đơn vị lấy theo cột “Vị trí”. Tự tính hạn & cảnh báo.</div>
+        </div>
+
+        <div class="right">
+          <button class="b1" id="btnAddTop">+ Thêm mới</button>
+
+          <input type="file" id="fileImport" accept=".xlsx,.xls" style="display:none" />
+          <button class="b2" id="btnImport">Nhập Excel</button>
+
+          <button class="b2" id="btnPlan">Xuất kế hoạch Excel</button>
+          <button class="b2" id="btnExport">Xuất danh mục Excel</button>
+          <button class="b2" id="btnPrint">🖨️ In</button>
+          <button class="danger" id="btnDeleteAll">Xóa tất cả</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <span class="muted">Đơn vị (vị trí):</span>
+        <select id="unitFilter"><option value="">Tất cả</option></select>
+
+        <span class="muted">Nhóm:</span>
+        <select id="groupFilter">
+          <option value="">Tất cả</option>
+          <option>Thiết bị điện</option>
+          <option>Dụng cụ an toàn điện</option>
+          <option>Phương tiện đo/kiểm tra điện</option>
+          <option>Khác</option>
+        </select>
+
+        <span class="muted">Trạng thái:</span>
+        <select id="dueFilter">
+          <option value="">Tất cả</option>
+          <option value="bad">Quá hạn</option>
+          <option value="warn">Sắp đến hạn (≤ mốc)</option>
+          <option value="ok">Còn hạn</option>
+        </select>
+
+        <span class="muted">Mốc cảnh báo (ngày):</span>
+        <input id="warnDays" type="number" min="1" step="1" value="45" style="width:110px"/>
+
+        <span class="muted">Tìm:</span>
+        <input id="q" placeholder="Tên / Mã / vị trí / tính năng..." style="min-width:260px;flex:1"/>
+
+        <button class="b3" id="btnDeleteSel">Xóa chọn</button>
+
+        <span class="muted">Năm KH:</span>
+        <input id="planYear" type="number" style="width:110px" />
+      </div>
+    </header>
+
+    <div class="kpis">
+      <div class="card"><div class="kpi"><div><div class="label">Tổng thiết bị</div><div class="value" id="kTotal">0</div></div><span class="pill">Tổng</span></div></div>
+      <div class="card"><div class="kpi"><div><div class="label">Quá hạn</div><div class="value" id="kBad">0</div></div><span class="pill bad">❌</span></div></div>
+      <div class="card"><div class="kpi"><div><div class="label">Sắp đến hạn</div><div class="value" id="kWarn">0</div></div><span class="pill warn">⚠️</span></div></div>
+      <div class="card"><div class="kpi"><div><div class="label">OK</div><div class="value" id="kOk">0</div></div><span class="pill ok">✅</span></div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:56px"><input type="checkbox" id="ckAll" /></th>
+            <th style="width:70px">STT</th>
+            <th style="width:320px">Tên thiết bị</th>
+            <th style="width:170px">Mã thiết bị</th>
+            <th style="width:360px">Tính năng đặc trưng</th>
+            <th style="width:210px">Vị trí</th>
+            <th style="width:170px">Nhóm</th>
+            <th style="width:140px">Đơn vị</th>
+            <th style="width:160px">Chu kỳ (Tháng)</th>
+            <th style="width:170px">Gần nhất</th>
+            <th style="width:170px">Đến hạn</th>
+            <th style="width:140px">Trạng thái</th>
+            <th style="width:260px">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- ===== MODAL THÊM/SỬA ===== -->
+<div class="overlay" id="ov">
+  <div class="modal">
+    <div class="hd">
+      <b id="mTitle">Thêm thiết bị</b>
+      <button class="mini" id="mClose">Đóng</button>
+    </div>
+    <div class="bd">
+      <div class="form">
+        <label>STT</label>
+        <input id="f_stt" placeholder="vd: 1" />
+
+        <label>Nhóm</label>
+        <select id="f_group">
+          <option>Thiết bị điện</option>
+          <option>Dụng cụ an toàn điện</option>
+          <option>Phương tiện đo/kiểm tra điện</option>
+          <option>Khác</option>
+        </select>
+
+        <label>Tên thiết bị</label>
+        <input id="f_ten" placeholder="vd: Sào thao tác 22kV" />
+
+        <label>Mã thiết bị</label>
+        <input id="f_ma" placeholder="vd: ATD/TT02/01" />
+
+        <label>Tính năng đặc trưng</label>
+        <textarea id="f_tinhNang" placeholder="Thông số / đặc trưng / tiêu chuẩn..."></textarea>
+
+        <label>Vị trí</label>
+        <input id="f_viTri" placeholder="vd: ĐN3 / ĐN4 / Kho ATLĐ..." />
+
+        <label>Đơn vị (tự lấy = vị trí)</label>
+        <input id="f_unit_readonly" disabled />
+
+        <label>Chu kỳ (Tháng)</label>
+        <input id="f_cycle" type="number" min="0" step="1" value="12"/>
+
+        <label>Thời gian gần nhất</label>
+        <input id="f_last" type="date"/>
+
+        <label>Đến hạn (tự tính)</label>
+        <input id="f_next" type="date" disabled/>
+
+        <label>Ghi chú</label>
+        <textarea id="f_note" placeholder="Số tem / số chứng chỉ / trạng thái..."></textarea>
+      </div>
+      <div class="hint">Gợi ý: nhập “Gần nhất” + “Chu kỳ” → hệ thống tự tính “Đến hạn”. Đơn vị tự lấy = Vị trí.</div>
+    </div>
+    <div class="ft">
+      <button class="b2" id="mAuto">Tính hạn</button>
+      <button class="b2" id="mCancel">Hủy</button>
+      <button class="b1" id="mSave">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL LỊCH SỬ ===== -->
+<div class="overlay" id="ovHist">
+  <div class="modal">
+    <div class="hd">
+      <b>🕘 Lịch sử kiểm định – <span id="h_name">—</span></b>
+      <button class="mini" id="hClose">Đóng</button>
+    </div>
+    <div class="bd">
+      <div class="form" style="grid-template-columns: 150px 1fr 150px 1fr;">
+        <label>Ngày kiểm định</label>
+        <input id="h_date" type="date" />
+
+        <label>Ghi chú</label>
+        <input id="h_note" placeholder="vd: Đơn vị kiểm định / Số BB..." />
+
+        <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+          <button class="b1" id="hConfirm">✅ Xác nhận đã kiểm định</button>
+          <button class="b2" id="hReset">↩ Đặt lại theo lần kiểm định gần nhất trong lịch sử</button>
+          <span class="muted" id="h_hint" style="align-self:center">—</span>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="muted" style="margin-bottom:8px"><b>Danh sách lịch sử</b> (mới nhất ở trên)</div>
+      <div class="hist" id="h_list"></div>
+      <div class="hint">Nếu sau này file Excel có sheet “Lịch sữ”, mình sẽ map vào lịch sử theo năm.</div>
+    </div>
+    <div class="ft">
+      <button class="b2" id="hClose2">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================
+   KEY + STATE
+========================= */
+const KEY = "equipment_tt02_bct_v2";
+
+let state = loadState() || {
+  items:[],
+  history:{},     // { [id]: [{date:'yyyy-mm-dd', note:'...'}] }
+  unitsCache:[]   // cache danh sách vị trí/đơn vị
+};
+if(!Array.isArray(state.items)) state.items = [];
+if(!state.history || typeof state.history!=="object") state.history = {};
+if(!Array.isArray(state.unitsCache)) state.unitsCache = [];
+
+const $ = (id)=>document.getElementById(id);
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return null;
+    const obj = JSON.parse(raw);
+    if(!obj) return null;
+    return obj;
+  }catch(e){ return null; }
+}
+function storeState(){
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+function uid(){ return Math.random().toString(16).slice(2)+Date.now().toString(16); }
+
+function toggleCCDC(){
+  $("ccdcHead").classList.toggle("open");
+  $("ccdcBody").classList.toggle("open");
+}
+
+/* =========================
+   DATE HELPERS (ISO yyyy-mm-dd)
+========================= */
+function isoToday(){
+  const d = new Date(); d.setHours(0,0,0,0);
+  return d.toISOString().slice(0,10);
+}
+function isoTodayMinus(days){
+  const d = new Date(); d.setHours(0,0,0,0);
+  d.setDate(d.getDate()-days);
+  return d.toISOString().slice(0,10);
+}
+function addMonthsISO(iso, months){
+  if(!iso || months===null || months===undefined) return "";
+  const m = Number(months);
+  if(!m || m<=0) return "";
+  const d = new Date(iso+"T00:00:00");
+  if(isNaN(d)) return "";
+  const day = d.getDate();
+  d.setMonth(d.getMonth()+m);
+  if(d.getDate()<day) d.setDate(0);
+  return d.toISOString().slice(0,10);
+}
+function diffDays(iso){
+  if(!iso) return null;
+  const t=new Date(); t.setHours(0,0,0,0);
+  const d=new Date(iso+"T00:00:00");
+  if(isNaN(d)) return null;
+  return Math.floor((d - t)/(1000*3600*24));
+}
+function toISOFromAny(v){
+  if(v===null || v===undefined || v==="") return "";
+  if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+
+  if(typeof v === "number" && isFinite(v)){
+    const d = XLSX.SSF.parse_date_code(v);
+    if(d && d.y && d.m && d.d){
+      const mm = String(d.m).padStart(2,"0");
+      const dd = String(d.d).padStart(2,"0");
+      return `${d.y}-${mm}-${dd}`;
+    }
+  }
+
+  const s = (""+v).trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+
+  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m){
+    const dd = String(m[1]).padStart(2,"0");
+    const mm = String(m[2]).padStart(2,"0");
+    return `${m[3]}-${mm}-${dd}`;
+  }
+  m = s.match(/^(\d{1,2})\/(\d{4})$/);
+  if(m){
+    const mm = String(m[1]).padStart(2,"0");
+    return `${m[2]}-${mm}-01`;
+  }
+  return "";
+}
+
+/* =========================
+   STATUS
+========================= */
+function classify(it, warnDays){
+  const next = it.next || "";
+  if(!next) return "none";
+  const d = diffDays(next);
+  if(d===null) return "none";
+  if(d < 0) return "bad";
+  if(d <= warnDays) return "warn";
+  return "ok";
+}
+function chipFor(cls){
+  if(cls==="bad") return `<span class="chip bad">Quá hạn</span>`;
+  if(cls==="warn") return `<span class="chip warn">Sắp hạn</span>`;
+  if(cls==="ok") return `<span class="chip ok">OK</span>`;
+  return `<span class="chip">—</span>`;
+}
+function escapeHtml(s){
+  return (s??"").toString()
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+
+/* =========================
+   UNITS (lấy theo vị trí)
+========================= */
+function calcUnitsFromItems(){
+  const set = new Set();
+  for(const it of state.items){
+    const u = (it.unit||"").toString().trim();
+    if(u) set.add(u);
+  }
+  state.unitsCache = Array.from(set).sort((a,b)=>a.localeCompare(b));
+}
+function rebuildUnitOptions(){
+  calcUnitsFromItems();
+  const uf = $("unitFilter");
+  const cur = uf.value;
+  uf.innerHTML = `<option value="">Tất cả</option>` + state.unitsCache.map(u=>`<option>${escapeHtml(u)}</option>`).join("");
+  // giữ lại chọn cũ nếu còn
+  const still = state.unitsCache.includes(cur);
+  uf.value = still ? cur : "";
+}
+
+/* =========================
+   FILTER + RENDER
+========================= */
+function applyFilters(){
+  const q = ($("q").value||"").toLowerCase().trim();
+  const unit = $("unitFilter").value || "";
+  const grp = $("groupFilter").value || "";
+  const due = $("dueFilter").value || "";
+  const warnDays = Number($("warnDays").value||45);
+
+  let list = state.items.slice();
+  if(unit) list = list.filter(it=>it.unit===unit);
+  if(grp) list = list.filter(it=>it.group===grp);
+
+  if(q){
+    list = list.filter(it=>{
+      const blob = [it.ten,it.ma,it.note,it.tinhNang,it.viTri,it.group,it.unit].join(" ").toLowerCase();
+      return blob.includes(q);
+    });
+  }
+
+  if(due){
+    list = list.filter(it => classify(it, warnDays) === due);
+  }
+
+  list.sort((a,b)=>{
+    const na = a.next || "9999-12-31";
+    const nb = b.next || "9999-12-31";
+    if(na!==nb) return na.localeCompare(nb);
+    return (Number(a.stt)||0) - (Number(b.stt)||0);
+  });
+
+  return list;
+}
+
+function render(){
+  rebuildUnitOptions();
+
+  const warnDays = Number($("warnDays").value||45);
+  const list = applyFilters();
+
+  // KPI
+  let bad=0,warn=0,ok=0;
+  for(const it of list){
+    const c = classify(it, warnDays);
+    if(c==="bad") bad++;
+    else if(c==="warn") warn++;
+    else if(c==="ok") ok++;
+  }
+  $("kTotal").textContent = list.length;
+  $("kBad").textContent = bad;
+  $("kWarn").textContent = warn;
+  $("kOk").textContent = ok;
+
+  // Table
+  const tb = $("tbody");
+  tb.innerHTML = "";
+  if(!list.length){
+    tb.innerHTML = `<tr><td colspan="13" class="muted">Không có dữ liệu.</td></tr>`;
+    storeState();
+    return;
+  }
+
+  for(const it of list){
+    const cls = classify(it, warnDays);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input type="checkbox" class="ckRow" data-id="${it.id}"></td>
+      <td class="mono">${escapeHtml(it.stt||"")}</td>
+      <td>
+        <div style="font-weight:900">${escapeHtml(it.ten||"")}</div>
+        ${it.note?`<div class="muted" style="margin-top:6px"><b>Ghi chú:</b> ${escapeHtml(it.note)}</div>`:""}
+      </td>
+      <td class="mono">${escapeHtml(it.ma||"")}</td>
+      <td class="muted wrap">${escapeHtml(it.tinhNang||"")}</td>
+      <td>${it.viTri?escapeHtml(it.viTri):`<span class="muted">—</span>`}</td>
+      <td>${escapeHtml(it.group||"")}</td>
+      <td><b>${escapeHtml(it.unit||"")}</b></td>
+      <td class="mono">${escapeHtml(it.cycle?String(it.cycle):"")}</td>
+      <td class="mono">${escapeHtml(it.last||"")}</td>
+      <td class="mono">${escapeHtml(it.next||"")}</td>
+      <td>${chipFor(cls)}</td>
+      <td>
+        <div class="rowbtns">
+          <button class="mini" data-act="hist" data-id="${it.id}">Lịch sử</button>
+          <button class="mini" data-act="edit" data-id="${it.id}">Sửa</button>
+          <button class="mini danger" data-act="del" data-id="${it.id}">Xóa</button>
+        </div>
+      </td>
+    `;
+    tb.appendChild(tr);
+  }
+
+  tb.querySelectorAll("button[data-act]").forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = btn.getAttribute("data-id");
+      const act = btn.getAttribute("data-act");
+      if(act==="edit") openModal(id);
+      if(act==="del") delItem(id);
+      if(act==="hist") openHistory(id);
+    };
+  });
+
+  $("ckAll").checked = false;
+  storeState();
+}
+
+/* =========================
+   MODAL (ADD/EDIT)
+========================= */
+let editingId = null;
+
+function openModal(id=null){
+  editingId = id;
+  const isEdit = !!id;
+  $("mTitle").textContent = isEdit ? "Sửa thiết bị" : "Thêm thiết bị";
+
+  const it = isEdit ? state.items.find(x=>x.id===id) : null;
+
+  $("f_stt").value = it?.stt || "";
+  $("f_group").value = it?.group || "Thiết bị điện";
+  $("f_ten").value = it?.ten || "";
+  $("f_ma").value = it?.ma || "";
+  $("f_tinhNang").value = it?.tinhNang || "";
+  $("f_viTri").value = it?.viTri || "";
+  $("f_cycle").value = it?.cycle ?? 12;
+
+  $("f_last").value = it?.last || isoTodayMinus(30);
+  $("f_next").value = it?.next || addMonthsISO($("f_last").value, $("f_cycle").value);
+
+  $("f_note").value = it?.note || "";
+
+  // unit luôn = vị trí
+  $("f_unit_readonly").value = ($("f_viTri").value||"").trim();
+
+  $("ov").style.display="flex";
+}
+function closeModal(){ $("ov").style.display="none"; }
+function calcModalNext(){
+  const last = $("f_last").value || "";
+  const cycle = Number($("f_cycle").value||0) || 0;
+  $("f_next").value = addMonthsISO(last, cycle);
+}
+function syncUnitFromViTri(){
+  $("f_unit_readonly").value = ($("f_viTri").value||"").trim();
+}
+function saveModal(){
+  const ten = ($("f_ten").value||"").trim();
+  if(!ten) return toast("Thiếu tên thiết bị!", false);
+
+  const viTri = ($("f_viTri").value||"").trim();
+  const unit = viTri; // ✅ đúng yêu cầu: đơn vị lấy theo cột vị trí
+
+  const cycle = Number($("f_cycle").value||0) || 0;
+  const last = $("f_last").value || "";
+  const next = addMonthsISO(last, cycle);
+
+  const obj = {
+    id: editingId || uid(),
+    stt: ($("f_stt").value||"").trim(),
+    group: $("f_group").value,
+    ten,
+    ma: ($("f_ma").value||"").trim(),
+    tinhNang: ($("f_tinhNang").value||"").trim(),
+    viTri,
+    unit,
+    cycle,
+    last,
+    next,
+    note: ($("f_note").value||"").trim()
+  };
+
+  if(editingId){
+    const idx = state.items.findIndex(x=>x.id===editingId);
+    if(idx>=0) state.items[idx] = obj;
+  }else{
+    state.items.push(obj);
+  }
+
+  storeState();
+  closeModal();
+  toast("Đã lưu!");
+  render();
+}
+function delItem(id){
+  if(!confirm("Xóa thiết bị này?")) return;
+  state.items = state.items.filter(x=>x.id!==id);
+  delete state.history[id];
+  storeState();
+  toast("Đã xóa!");
+  render();
+}
+
+/* =========================
+   HISTORY MODAL
+========================= */
+let histId = null;
+
+function getHistList(id){
+  const arr = state.history[id];
+  return Array.isArray(arr) ? arr : [];
+}
+function setHistList(id, arr){
+  state.history[id] = arr;
+}
+function latestHistDate(id){
+  const arr = getHistList(id)
+    .map(x=>toISOFromAny(x.date))
+    .filter(Boolean)
+    .sort();
+  return arr.length ? arr[arr.length-1] : "";
+}
+function openHistory(id){
+  histId = id;
+  const it = state.items.find(x=>x.id===id);
+  $("h_name").textContent = it ? it.ten : "—";
+  $("h_date").value = isoToday();
+  $("h_note").value = "";
+  $("h_hint").textContent = it?.last ? `Hiện tại: Gần nhất = ${it.last} | Đến hạn = ${it.next||"—"}` : "Chưa có “Gần nhất”.";
+  renderHistoryList();
+  $("ovHist").style.display="flex";
+}
+function closeHistory(){
+  $("ovHist").style.display="none";
+  histId = null;
+}
+function renderHistoryList(){
+  const box = $("h_list");
+  const arr = getHistList(histId).slice()
+    .map(x=>({date:toISOFromAny(x.date), note:(x.note||"").trim()}))
+    .filter(x=>x.date)
+    .sort((a,b)=>b.date.localeCompare(a.date));
+
+  if(!arr.length){
+    box.innerHTML = `<div class="row"><div class="left"><div class="date">—</div><div class="note">Chưa có lịch sử.</div></div></div>`;
+    return;
+  }
+
+  box.innerHTML = "";
+  arr.forEach((x, idx)=>{
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <div class="left">
+        <div class="date">${escapeHtml(x.date)}</div>
+        <div class="note">${escapeHtml(x.note||"")}</div>
+      </div>
+      <div class="actions">
+        <button class="mini danger" data-del="${idx}">Xóa</button>
+      </div>
+    `;
+    box.appendChild(row);
+  });
+
+  box.querySelectorAll("button[data-del]").forEach(btn=>{
+    btn.onclick = ()=>{
+      const idx = Number(btn.getAttribute("data-del"));
+      const cur = getHistList(histId).slice()
+        .map(x=>({date:toISOFromAny(x.date), note:(x.note||"").trim()}))
+        .filter(x=>x.date)
+        .sort((a,b)=>b.date.localeCompare(a.date));
+      if(!confirm("Xóa dòng lịch sử này?")) return;
+      cur.splice(idx,1);
+      setHistList(histId, cur);
+      storeState();
+      renderHistoryList();
+      toast("Đã xóa lịch sử!");
+    };
+  });
+}
+function confirmInspection(){
+  if(!histId) return;
+  const date = $("h_date").value;
+  if(!date) return toast("Chưa chọn ngày kiểm định!", false);
+  const note = ($("h_note").value||"").trim();
+
+  const arr = getHistList(histId).slice();
+  arr.push({date, note});
+  setHistList(histId, arr);
+
+  const it = state.items.find(x=>x.id===histId);
+  if(it){
+    it.last = date;
+    it.next = addMonthsISO(it.last, it.cycle);
+  }
+
+  storeState();
+  renderHistoryList();
+  render();
+  $("h_hint").textContent = it ? `Đã cập nhật: Gần nhất = ${it.last} | Đến hạn = ${it.next||"—"}` : "—";
+  toast("Đã xác nhận kiểm định!");
+}
+function resetByLatestHistory(){
+  if(!histId) return;
+  const it = state.items.find(x=>x.id===histId);
+  if(!it) return;
+
+  const latest = latestHistDate(histId);
+  if(!latest) return toast("Chưa có lịch sử để đặt lại!", false);
+
+  it.last = latest;
+  it.next = addMonthsISO(it.last, it.cycle);
+
+  storeState();
+  render();
+  $("h_hint").textContent = `Đã đặt lại: Gần nhất = ${it.last} | Đến hạn = ${it.next||"—"}`;
+  toast("Đã đặt lại theo lịch sử!");
+}
+
+/* =========================
+   SELECT / DELETE
+========================= */
+function getSelectedIds(){
+  return Array.from(document.querySelectorAll(".ckRow:checked")).map(x=>x.getAttribute("data-id"));
+}
+function deleteSelected(){
+  const ids = getSelectedIds();
+  if(!ids.length) return toast("Chưa chọn dòng nào!", false);
+  if(!confirm(`Xóa ${ids.length} dòng đã chọn?`)) return;
+  state.items = state.items.filter(it=>!ids.includes(it.id));
+  ids.forEach(id=>delete state.history[id]);
+  storeState();
+  toast("Đã xóa dòng đã chọn!");
+  render();
+}
+
+/* =========================
+   EXPORT EXCEL
+========================= */
+function exportDanhMucExcel(){
+  const warnDays = Number($("warnDays").value||45);
+  const list = applyFilters().map(it=>{
+    const cls = classify(it, warnDays);
+    return {
+      "STT": it.stt,
+      "Tên thiết bị": it.ten,
+      "Mã thiết bị": it.ma,
+      "Tính năng đặc trưng": it.tinhNang,
+      "Vị trí": it.viTri,
+      "Chu kỳ (Tháng)": it.cycle,
+      "Thời gian gần nhất": it.last,
+      "Đến hạn": it.next,
+      "Trạng thái": cls==="bad"?"Quá hạn":cls==="warn"?"Sắp hạn":cls==="ok"?"OK":"—"
+    };
+  });
+
+  const ws = XLSX.utils.json_to_sheet(list.length?list:[{"Ghi chú":"Không có dữ liệu"}]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "DM");
+  XLSX.writeFile(wb, "TT02_BCT_DanhMuc.xlsx");
+  toast("Đã xuất danh mục Excel!");
+}
+function exportKeHoachExcel(){
+  const year = Number($("planYear").value) || (new Date().getFullYear());
+  const warnDays = Number($("warnDays").value||45);
+
+  const rows = [];
+  for(const it of state.items){
+    if(!it.next) continue;
+    const y = Number(it.next.slice(0,4));
+    if(y !== year) continue;
+
+    const d = diffDays(it.next);
+    const st = (d<0) ? "Quá hạn" : (d<=warnDays ? "Sắp đến hạn" : "OK");
+
+    rows.push({
+      "Năm": year,
+      "Đơn vị (vị trí)": it.unit,
+      "Tên thiết bị": it.ten,
+      "Mã thiết bị": it.ma,
+      "Chu kỳ (Tháng)": it.cycle,
+      "Ngày gần nhất": it.last,
+      "Ngày đến hạn": it.next,
+      "Trạng thái": st,
+      "Tính năng đặc trưng": it.tinhNang
+    });
+  }
+  rows.sort((a,b)=>(a["Ngày đến hạn"]||"9999-12-31").localeCompare(b["Ngày đến hạn"]||"9999-12-31"));
+
+  const ws = XLSX.utils.json_to_sheet(rows.length?rows:[{"Năm":year,"Ghi chú":"Không có hạng mục đến hạn trong năm."}]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "KeHoach");
+  XLSX.writeFile(wb, `KeHoach_TT02_BCT_${year}.xlsx`);
+  toast("Đã xuất kế hoạch Excel!");
+}
+
+/* =========================
+   IMPORT EXCEL (FIX CHO FILE CỦA BẠN)
+   - Sheet "DM" ưu tiên
+   - Header không cố định: dò dòng có ô chứa "Mã thiết bị"
+   - Đọc theo index cột:
+     0 STT | 1 Tên | 2 Mã | 3 Tính năng | 4 Vị trí | 5 Chu kỳ | 6 Gần nhất | 7 Đến hạn | 8 Trạng thái
+   - ✅ unit = vị trí
+========================= */
+function importExcel(file){
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:"array"});
+
+      const sheetDMName = wb.SheetNames.find(n => (n||"").trim().toLowerCase() === "dm") || wb.SheetNames[0];
+      const ws = wb.Sheets[sheetDMName];
+      if(!ws) throw new Error("Không tìm thấy sheet DM");
+
+      const range = XLSX.utils.decode_range(ws["!ref"] || "A1:A1");
+      let headerRow = -1;
+      for(let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 60); r++){
+        for(let c = range.s.c; c <= Math.min(range.e.c, range.s.c + 30); c++){
+          const cell = ws[XLSX.utils.encode_cell({r,c})];
+          const v = (cell && cell.v != null) ? String(cell.v).toLowerCase().trim() : "";
+          if(v.includes("mã") && v.includes("thiết")){
+            headerRow = r;
+            break;
+          }
+        }
+        if(headerRow >= 0) break;
+      }
+      if(headerRow < 0) throw new Error("Không dò được dòng tiêu đề (không thấy 'Mã thiết bị').");
+
+      const dataRows = XLSX.utils.sheet_to_json(ws, {header:1, defval:"", range: headerRow});
+      if(!dataRows || dataRows.length < 2) throw new Error("Sheet DM không có dữ liệu.");
+
+      const items = [];
+      for(let i = 1; i < dataRows.length; i++){
+        const row = dataRows[i];
+        if(!row || row.every(x => String(x||"").trim()==="")) continue;
+
+        const stt      = (row[0] ?? "").toString().trim() || String(i);
+        const ten      = (row[1] ?? "").toString().trim();
+        const ma       = (row[2] ?? "").toString().trim();
+        const tinhNang = (row[3] ?? "").toString().trim();
+        const viTri    = (row[4] ?? "").toString().trim();
+        const cycle    = Number(row[5] ?? 0) || 0;
+        const last     = toISOFromAny(row[6] ?? "");
+        const nextXl   = toISOFromAny(row[7] ?? "");
+        const next     = nextXl || (last && cycle ? addMonthsISO(last, cycle) : "");
+        const trangThai= (row[8] ?? "").toString().trim();
+
+        if(!ten && !ma) continue;
+
+        items.push({
+          id: uid(),
+          stt,
+          ten,
+          ma,
+          tinhNang,
+          viTri,
+          unit: viTri,                  // ✅ đơn vị lấy theo vị trí
+          group: "Thiết bị điện",
+          cycle,
+          last: last || (cycle ? isoTodayMinus(30) : ""),
+          next,
+          note: trangThai ? ("Trạng thái (Excel): " + trangThai) : ""
+        });
+      }
+
+      state.items = items;
+      state.history = {}; // file bạn đang gửi chưa có lịch sử thực
+      calcUnitsFromItems();
+      storeState();
+
+      toast(`Đã nhập Excel: ${items.length} dòng (Đơn vị = Vị trí)`, true);
+      render();
+    }catch(err){
+      console.error(err);
+      toast("Lỗi nhập Excel! Kiểm tra lại sheet DM / dòng tiêu đề.", false);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* =========================
+   TOAST
+========================= */
+function toast(msg, ok=true){
+  let el = document.getElementById("toast");
+  if(!el){
+    el = document.createElement("div");
+    el.id="toast";
+    el.style.position="fixed";
+    el.style.left="50%";
+    el.style.bottom="18px";
+    el.style.transform="translateX(-50%)";
+    el.style.padding="10px 12px";
+    el.style.borderRadius="12px";
+    el.style.color="#fff";
+    el.style.fontWeight="900";
+    el.style.boxShadow="0 18px 50px rgba(2,8,23,.35)";
+    el.style.zIndex="9999";
+    el.style.opacity="0";
+    el.style.transition="all .22s ease";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.background = ok ? "#16a34a" : "#dc2626";
+  el.style.opacity="1";
+  el.style.bottom="26px";
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(()=>{ el.style.opacity="0"; el.style.bottom="18px"; }, 1700);
+}
+
+/* =========================
+   EVENTS
+========================= */
+$("btnAddTop").onclick = ()=>openModal(null);
+$("btnPrint").onclick = ()=>window.print();
+$("btnExport").onclick = exportDanhMucExcel;
+$("btnPlan").onclick = exportKeHoachExcel;
+$("btnDeleteSel").onclick = deleteSelected;
+
+$("btnImport").onclick = ()=>$("fileImport").click();
+$("fileImport").addEventListener("change", (e)=>{
+  const f = e.target.files && e.target.files[0];
+  if(f) importExcel(f);
+  e.target.value = "";
+});
+
+$("btnDeleteAll").onclick = ()=>{
+  if(!state.items.length) return toast("Danh mục trống.", false);
+  if(!confirm("Xóa TẤT CẢ dữ liệu TT02 (BCT)?")) return;
+  state.items = [];
+  state.history = {};
+  state.unitsCache = [];
+  storeState();
+  toast("Đã xóa tất cả!");
+  render();
+};
+
+$("mClose").onclick = closeModal;
+$("mCancel").onclick = closeModal;
+$("mAuto").onclick = ()=>{ calcModalNext(); toast("Đã tính hạn."); };
+$("mSave").onclick = saveModal;
+
+$("f_cycle").addEventListener("input", calcModalNext);
+$("f_last").addEventListener("input", calcModalNext);
+$("f_viTri").addEventListener("input", syncUnitFromViTri);
+
+["q","unitFilter","groupFilter","dueFilter","warnDays"].forEach(id=>{
+  $(id).addEventListener("input", render);
+  $(id).addEventListener("change", render);
+});
+
+$("ckAll").onchange = ()=>{
+  const on = $("ckAll").checked;
+  document.querySelectorAll(".ckRow").forEach(x=>x.checked = on);
+};
+document.addEventListener("change", (e)=>{
+  if(e.target && e.target.classList && e.target.classList.contains("ckRow")){
+    const all = Array.from(document.querySelectorAll(".ckRow"));
+    const sel = all.filter(x=>x.checked).length;
+    $("ckAll").checked = (sel>0 && sel===all.length);
+  }
+});
+
+/* History events */
+$("hClose").onclick = closeHistory;
+$("hClose2").onclick = closeHistory;
+$("hConfirm").onclick = confirmInspection;
+$("hReset").onclick = resetByLatestHistory;
+
+(function init(){
+  $("planYear").value = (new Date().getFullYear());
+  render();
+})();
+</script>
+</body>
+</html>

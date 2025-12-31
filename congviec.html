@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>BASE V1.0.2 (NO CDN) – WorkStream/Task/Feed (localStorage)</title>
+  <style>
+    :root{--bg:#f6f8fb;--card:#fff;--ink:#0f172a;--muted:#667085;--brand:#0ea5e9;--bad:#dc2626}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+    .top{position:sticky;top:0;z-index:5;background:rgba(246,248,251,.92);backdrop-filter:blur(6px);border-bottom:1px solid #e5e7eb}
+    .wrap{max-width:1400px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg, rgba(14,165,233,.22), rgba(79,70,229,.16));border:1px solid rgba(14,165,233,.25)}
+    .title{font-weight:900}
+    .sub{font-size:12px;color:var(--muted)}
+    .btn{border:1px solid rgba(15,23,42,.14);background:#fff;padding:9px 12px;border-radius:12px;font-weight:700;cursor:pointer}
+    .btn:hover{background:#f8fafc}
+    .btn.primary{border-color:rgba(14,165,233,.35);background:linear-gradient(135deg, rgba(14,165,233,.14), rgba(79,70,229,.10))}
+    .btn.danger{border-color:rgba(220,38,38,.25);background:rgba(220,38,38,.08)}
+    .input, select, textarea{width:100%;border:1px solid rgba(15,23,42,.14);background:#fff;border-radius:12px;padding:10px 12px;outline:none}
+    .input:focus, select:focus, textarea:focus{border-color:rgba(14,165,233,.7);box-shadow:0 0 0 3px rgba(14,165,233,.14)}
+    .grid{max-width:1400px;margin:0 auto;padding:14px 16px;display:grid;grid-template-columns:360px 1fr;gap:14px}
+    @media(max-width:1050px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid rgba(15,23,42,.10);border-radius:16px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+    .p12{padding:12px}
+    .p14{padding:14px}
+    .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .muted{color:var(--muted)}
+    .small{font-size:12px}
+    .sb{display:flex;flex-direction:column;gap:8px}
+    .navbtn{padding:10px 12px;border-radius:14px;border:1px solid rgba(15,23,42,.10);background:#fff;cursor:pointer;font-weight:800;text-align:left}
+    .navbtn.active{background:#e0f2fe;border-color:rgba(14,165,233,.25);color:#075985}
+    .list{max-height:52vh;overflow:auto}
+    .item{padding:10px 12px;border-radius:14px;border:1px solid rgba(15,23,42,.10);background:#fff;cursor:pointer}
+    .item:hover{background:#f8fafc}
+    .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid rgba(15,23,42,.12);background:#fff}
+    .chip{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px}
+    .chip.todo{background:#f1f5f9;color:#334155}
+    .chip.doing{background:#e0f2fe;color:#075985}
+    .chip.done{background:#fef3c7;color:#92400e}
+    .chip.closed{background:#dcfce7;color:#166534}
+    .chip.late{background:rgba(220,38,38,.10);color:var(--bad);border:1px solid rgba(220,38,38,.18)}
+    .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+    .cols{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}
+    @media(max-width:1050px){.cols{grid-template-columns:1fr}}
+    .feed{max-height:56vh;overflow:auto}
+    .bubble{border:1px solid rgba(15,23,42,.10);border-radius:14px;background:#fff;padding:10px 12px;margin:8px 0}
+    .bubble.me{background:#f0f9ff;border-color:#e0f2fe}
+    .row{display:flex;gap:10px}
+    .row > *{flex:1}
+    .sep{height:1px;background:rgba(15,23,42,.08);margin:10px 0}
+    /* Modal */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+    .overlay.show{display:flex}
+    .modal{width:min(820px, 100%);background:#fff;border:1px solid rgba(15,23,42,.12);border-radius:16px;box-shadow:0 18px 60px rgba(15,23,42,.25)}
+    .mhead{padding:12px 14px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .mbody{padding:0 14px 14px}
+    .mactions{padding:12px 14px;border-top:1px solid rgba(15,23,42,.10);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    /* Diagnostics */
+    .diag{border-left:5px solid #f59e0b;background:#fff7ed;border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:10px 12px}
+    .diag.err{border-left-color:#ef4444;background:#fef2f2;border-color:rgba(239,68,68,.35)}
+  </style>
+</head>
+
+<body>
+  <div class="top">
+    <div class="wrap">
+      <div class="brand">
+        <div class="logo"><b>B</b></div>
+        <div>
+          <div class="title">BASE V1.0.2 (NO CDN) – WorkStream / Task / Feed</div>
+          <div class="sub">Chạy LAN/local • Không cần Tailwind/CDN • localStorage • Có màn hình báo lỗi</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="btnExportJSON">Xuất JSON</button>
+        <button class="btn" id="btnImportJSON">Nhập JSON</button>
+        <button class="btn danger" id="btnReset">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <div class="sb">
+      <div class="card p12">
+        <div class="row">
+          <div>
+            <div class="small muted"><b>Bạn đang là</b></div>
+            <select id="selMe"></select>
+          </div>
+          <div>
+            <div class="small muted"><b>Xem</b></div>
+            <select id="selView">
+              <option value="streams">WorkStream</option>
+              <option value="mytasks">Việc của tôi</option>
+              <option value="search">Tìm kiếm</option>
+              <option value="people">Nhân sự & Tổ</option>
+            </select>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <div id="diagBox" class="diag" style="display:none"></div>
+      </div>
+
+      <div class="card p12">
+        <div class="hrow">
+          <div>
+            <div style="font-weight:900">Danh sách WorkStream</div>
+            <div class="small muted">Giống danh sách chat</div>
+          </div>
+          <button class="btn primary" id="btnAddStream">+ Nhóm</button>
+        </div>
+        <div style="margin-top:10px">
+          <input class="input" id="qStream" placeholder="Lọc nhóm..." />
+        </div>
+        <div class="list" id="streamList" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="sb">
+      <!-- streams view -->
+      <div class="card p14" id="view_streams">
+        <div class="hrow">
+          <div>
+            <div id="curStreamTitle" style="font-weight:900;font-size:18px">Chọn WorkStream</div>
+            <div id="curStreamDesc" class="small muted">WorkStream = nhóm công việc như Zalo nhưng có thẻ việc + nhật ký</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="btnEditStream">Sửa nhóm</button>
+            <button class="btn danger" id="btnDelStream">Xóa nhóm</button>
+          </div>
+        </div>
+
+        <div class="cols" style="margin-top:14px">
+          <div>
+            <div class="hrow">
+              <div style="font-weight:900">Activity Feed</div>
+              <div class="small muted">chat có truy vết</div>
+            </div>
+            <div class="feed card p12" style="margin-top:10px;box-shadow:none" id="feedBox"></div>
+            <div style="margin-top:10px" class="row">
+              <input class="input" id="txtFeed" placeholder="Gõ ghi chú… Enter để gửi" />
+              <button class="btn primary" id="btnSendFeed" style="flex:0 0 auto">Gửi</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="hrow">
+              <div style="font-weight:900">Thẻ việc</div>
+              <button class="btn primary" id="btnAddTask">+ Việc</button>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <select id="fltStatus">
+                <option value="">Tất cả trạng thái</option>
+                <option value="todo">Todo</option>
+                <option value="doing">Doing</option>
+                <option value="done_wait">Done (chờ duyệt)</option>
+                <option value="closed">Closed</option>
+              </select>
+              <select id="fltAssignee"></select>
+            </div>
+
+            <div class="list" id="taskList" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- mytasks -->
+      <div class="card p14" id="view_mytasks" style="display:none">
+        <div class="hrow">
+          <div>
+            <div style="font-weight:900;font-size:18px">Việc của tôi</div>
+            <div class="small muted">Gom việc cá nhân + việc giao cho Tổ của bạn</div>
+          </div>
+          <select id="myflt" style="width:220px">
+            <option value="all">Tất cả</option>
+            <option value="todo">Todo</option>
+            <option value="doing">Doing</option>
+            <option value="done_wait">Done chờ duyệt</option>
+            <option value="late">Chỉ việc trễ</option>
+          </select>
+        </div>
+        <div class="list" id="myTaskList" style="margin-top:12px"></div>
+      </div>
+
+      <!-- search -->
+      <div class="card p14" id="view_search" style="display:none">
+        <div style="font-weight:900;font-size:18px">Tìm kiếm</div>
+        <div class="small muted">Theo mã / tiêu đề / mô tả / người giao / người nhận / nhóm</div>
+        <div class="row" style="margin-top:10px">
+          <input class="input" id="qAll" placeholder="Nhập từ khóa..." />
+          <button class="btn primary" id="btnSearch" style="flex:0 0 auto">Tìm</button>
+          <button class="btn" id="btnClearSearch" style="flex:0 0 auto">Xóa</button>
+        </div>
+        <div class="list" id="searchResult" style="margin-top:12px"></div>
+      </div>
+
+      <!-- people -->
+      <div class="card p14" id="view_people" style="display:none">
+        <div class="hrow">
+          <div>
+            <div style="font-weight:900;font-size:18px">Nhân sự & Tổ</div>
+            <div class="small muted">Phòng → Tổ → Người (V1 tối giản)</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn primary" id="btnAddTeam">+ Tổ</button>
+            <button class="btn primary" id="btnAddUser">+ Nhân sự</button>
+          </div>
+        </div>
+        <div class="cols" style="margin-top:12px">
+          <div>
+            <div style="font-weight:900">Tổ</div>
+            <div class="list" id="teamList" style="margin-top:10px"></div>
+          </div>
+          <div>
+            <div style="font-weight:900">Nhân sự</div>
+            <div class="list" id="userList" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="mhead">
+        <div>
+          <div id="mTitle" style="font-weight:900;font-size:16px">Modal</div>
+          <div id="mSub" class="small muted"></div>
+        </div>
+        <button class="btn" id="mClose">Đóng</button>
+      </div>
+      <div class="mbody" id="mBody"></div>
+      <div class="mactions" id="mActions"></div>
+    </div>
+  </div>
+
+  <input type="file" id="filePick" style="display:none" accept=".json,application/json"/>
+
+<script>
+(function(){
+  "use strict";
+
+  // ===== Diagnostics on-screen =====
+  var diagBox = document.getElementById("diagBox");
+  function diag(msg, isErr){
+    diagBox.style.display = "block";
+    diagBox.className = "diag" + (isErr ? " err" : "");
+    diagBox.innerHTML = (isErr ? "<b>LỖI:</b> " : "<b>THÔNG BÁO:</b> ") + String(msg);
+  }
+  window.addEventListener("error", function(e){
+    diag((e && e.message ? e.message : "Unknown error") + (e && e.filename ? (" @ " + e.filename + ":" + e.lineno) : ""), true);
+  });
+  window.addEventListener("unhandledrejection", function(e){
+    diag("Promise rejection: " + (e && e.reason ? e.reason : "unknown"), true);
+  });
+
+  // ===== Helpers =====
+  var LS_KEY = "BASE_V102_NOCDN";
+  function $(id){ return document.getElementById(id); }
+  function uid(){ return Math.random().toString(16).slice(2) + Date.now().toString(16); }
+  function nowISO(){ return new Date().toISOString(); }
+  function pad(n){ return (n<10?("0"+n):(""+n)); }
+  function ymd(d){
+    d = d || new Date();
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  }
+  function fmt(iso){
+    var d = new Date(iso);
+    return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+  }
+  function esc(s){
+    s = (s==null?"":(""+s));
+    return s.replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]); });
+  }
+
+  // ===== DB =====
+  var db = null;
+  var state = { me:null, view:"streams", curStreamId:null, fltStatus:"", fltAssignee:"", qStream:"", searchItems:[] };
+
+  function seed(){
+    var phongId = "PHONG-001";
+    var t1 = {id:uid(), name:"Tổ Điện", parent:phongId};
+    var t2 = {id:uid(), name:"Tổ Cơ khí", parent:phongId};
+    var uHead = {id:uid(), name:"Trưởng phòng", teamId:phongId, role:"head", active:true};
+    var uLead1= {id:uid(), name:"Tổ trưởng Điện", teamId:t1.id, role:"lead", active:true};
+    var uLead2= {id:uid(), name:"Tổ trưởng Cơ khí", teamId:t2.id, role:"lead", active:true};
+    var uA    = {id:uid(), name:"NV A", teamId:t1.id, role:"staff", active:true};
+    var uB    = {id:uid(), name:"NV B", teamId:t2.id, role:"staff", active:true};
+    var s1 = {id:uid(), name:"Phòng – Giao việc chung", desc:"Nhóm công việc cấp Phòng", memberIds:[uHead.id,uLead1.id,uLead2.id,uA.id,uB.id], unread:{}};
+    var s2 = {id:uid(), name:"Tổ Điện – Nội bộ", desc:"Nhóm việc của tổ điện", memberIds:[uLead1.id,uA.id,uHead.id], unread:{}};
+    var init = {meta:{version:"1.0.2", createdAt:nowISO()}, teams:[{id:phongId,name:"PHÒNG",parent:null},t1,t2], users:[uHead,uLead1,uLead2,uA,uB], streams:[s1,s2], tasks:[], events:[]};
+    init.events.push({id:uid(), streamId:s1.id, type:"note", text:"Khởi tạo BASE V1.0.2 (NO CDN). Bấm + Việc để tạo thẻ.", by:uHead.id, at:nowISO(), refTaskId:null});
+    return init;
+  }
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(LS_KEY);
+      if(!raw){ db = seed(); save(); return; }
+      db = JSON.parse(raw);
+      if(!db || !db.streams || !db.tasks || !db.events) throw new Error("DB format invalid");
+    }catch(err){
+      // Nếu localStorage bị chặn, báo ngay
+      try{
+        db = seed();
+        save();
+      }catch(e2){
+        diag("Trình duyệt/môi trường đang chặn localStorage. Hãy mở bằng http:// (XAMPP) thay vì file:// hoặc bật cho phép lưu trữ site.", true);
+        // vẫn chạy tạm trong RAM
+        db = seed();
+      }
+    }
+  }
+  function save(){
+    localStorage.setItem(LS_KEY, JSON.stringify(db));
+  }
+
+  function getUser(id){ for(var i=0;i<db.users.length;i++) if(db.users[i].id===id) return db.users[i]; return null; }
+  function getTeam(id){ for(var i=0;i<db.teams.length;i++) if(db.teams[i].id===id) return db.teams[i]; return null; }
+  function getStream(id){ for(var i=0;i<db.streams.length;i++) if(db.streams[i].id===id) return db.streams[i]; return null; }
+  function getTask(id){ for(var i=0;i<db.tasks.length;i++) if(db.tasks[i].id===id) return db.tasks[i]; return null; }
+
+  function statusTxt(st){
+    if(st==="todo") return "Todo";
+    if(st==="doing") return "Doing";
+    if(st==="done_wait") return "Done (chờ duyệt)";
+    if(st==="closed") return "Closed";
+    return st;
+  }
+  function statusClass(st){
+    if(st==="todo") return "todo";
+    if(st==="doing") return "doing";
+    if(st==="done_wait") return "done";
+    if(st==="closed") return "closed";
+    return "todo";
+  }
+  function assigneeLabel(t){
+    if(t.assignType==="team"){
+      var team = getTeam(t.assigneeId);
+      return team ? ("📌 "+team.name) : "📌 (Tổ?)";
+    }else{
+      var u = getUser(t.assigneeId);
+      return u ? ("👤 "+u.name) : "👤 (Người?)";
+    }
+  }
+  function isLate(t){
+    if(!t.due) return false;
+    if(t.status==="closed") return false;
+    var due = new Date(t.due+"T23:59:59");
+    return new Date().getTime() > due.getTime();
+  }
+
+  function bumpUnread(streamId, exceptUserId){
+    var s = getStream(streamId); if(!s) return;
+    if(!s.unread) s.unread = {};
+    for(var i=0;i<s.memberIds.length;i++){
+      var uid = s.memberIds[i];
+      if(uid===exceptUserId) continue;
+      s.unread[uid] = (s.unread[uid]||0) + 1;
+    }
+  }
+  function clearUnread(streamId, userId){
+    var s = getStream(streamId); if(!s) return;
+    if(!s.unread) s.unread = {};
+    s.unread[userId] = 0;
+  }
+  function addEvent(streamId, type, text, by, refTaskId){
+    db.events.push({id:uid(), streamId:streamId, type:type, text:text, by:by, at:nowISO(), refTaskId:refTaskId||null});
+    bumpUnread(streamId, by);
+    try{ save(); }catch(e){}
+  }
+
+  // ===== Modal =====
+  function openModal(title, sub, bodyHTML, actions){
+    $("mTitle").textContent = title || "Modal";
+    $("mSub").textContent = sub || "";
+    $("mBody").innerHTML = bodyHTML || "";
+    var act = $("mActions");
+    act.innerHTML = "";
+    actions = actions || [];
+    for(var i=0;i<actions.length;i++){
+      (function(a){
+        var b = document.createElement("button");
+        b.className = a.className || "btn";
+        b.textContent = a.text;
+        b.onclick = a.onClick;
+        act.appendChild(b);
+      })(actions[i]);
+    }
+    $("overlay").classList.add("show");
+  }
+  function closeModal(){ $("overlay").classList.remove("show"); }
+  $("mClose").onclick = closeModal;
+  $("overlay").addEventListener("click", function(e){ if(e.target.id==="overlay") closeModal(); });
+
+  // ===== Render =====
+  function renderMe(){
+    var sel = $("selMe"); sel.innerHTML = "";
+    for(var i=0;i<db.users.length;i++){
+      var u = db.users[i]; if(!u.active) continue;
+      var opt = document.createElement("option");
+      opt.value = u.id;
+      var team = getTeam(u.teamId);
+      var role = (u.role==="head"?"Trưởng phòng":(u.role==="lead"?"Tổ trưởng":"Nhân viên"));
+      opt.textContent = u.name + " · " + role + (team ? (" · "+team.name) : "");
+      sel.appendChild(opt);
+    }
+    if(!state.me){
+      for(var j=0;j<db.users.length;j++){ if(db.users[j].role==="head"){ state.me=db.users[j].id; break; } }
+      if(!state.me && db.users.length) state.me = db.users[0].id;
+    }
+    sel.value = state.me;
+  }
+
+  function renderViews(){
+    var v = state.view;
+    $("view_streams").style.display = (v==="streams" ? "" : "none");
+    $("view_mytasks").style.display = (v==="mytasks" ? "" : "none");
+    $("view_search").style.display = (v==="search" ? "" : "none");
+    $("view_people").style.display = (v==="people" ? "" : "none");
+  }
+
+  function renderStreams(){
+    var q = (state.qStream||"").toLowerCase().trim();
+    var box = $("streamList"); box.innerHTML = "";
+
+    // sort by last event
+    var arr = [];
+    for(var i=0;i<db.streams.length;i++){
+      var s = db.streams[i];
+      var blob = (s.name+" "+(s.desc||"")).toLowerCase();
+      if(q && blob.indexOf(q)===-1) continue;
+
+      var lastAt = "1970-01-01T00:00:00.000Z", lastText="";
+      for(var k=db.events.length-1;k>=0;k--){
+        if(db.events[k].streamId===s.id){ lastAt=db.events[k].at; lastText=db.events[k].text; break; }
+      }
+      arr.push({s:s,lastAt:lastAt,lastText:lastText});
+    }
+    arr.sort(function(a,b){ return (a.lastAt<b.lastAt)?1:-1; });
+
+    if(!arr.length){
+      box.innerHTML = '<div class="muted small">Chưa có nhóm.</div>';
+      return;
+    }
+
+    for(var n=0;n<arr.length;n++){
+      (function(s, lastAt, lastText){
+        var div = document.createElement("div");
+        div.className = "item";
+        div.onclick = function(){
+          state.curStreamId = s.id;
+          clearUnread(s.id, state.me);
+          try{ save(); }catch(e){}
+          renderAll();
+        };
+        var unread = (s.unread && s.unread[state.me]) ? s.unread[state.me] : 0;
+        div.innerHTML =
+          '<div class="hrow">'+
+            '<div style="min-width:0">'+
+              '<div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(s.name)+'</div>'+
+              '<div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(s.desc||"")+'</div>'+
+              '<div class="small" style="margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+
+                (lastText?('<span class="mono">'+fmt(lastAt)+'</span> · '+esc(lastText)):'<span class="muted">Chưa có hoạt động</span>')+
+              '</div>'+
+            '</div>'+
+            '<div style="text-align:right">'+
+              (unread?('<span class="badge">'+unread+' mới</span>'):'')+
+              (state.curStreamId===s.id?('<div style="margin-top:6px"><span class="badge">Đang mở</span></div>'):'')+
+            '</div>'+
+          '</div>';
+        box.appendChild(div);
+      })(arr[n].s, arr[n].lastAt, arr[n].lastText);
+    }
+  }
+
+  function renderStreamHeader(){
+    var s = getStream(state.curStreamId);
+    $("btnEditStream").disabled = !s;
+    $("btnDelStream").disabled = !s;
+    $("curStreamTitle").textContent = s ? s.name : "Chọn WorkStream";
+    $("curStreamDesc").textContent = s ? (s.desc||"") : "WorkStream = nhóm công việc như Zalo nhưng có thẻ việc + nhật ký";
+  }
+
+  function renderAssigneeFilter(){
+    var sel = $("fltAssignee");
+    sel.innerHTML = '<option value="">Tất cả người/tổ</option>';
+
+    for(var i=0;i<db.teams.length;i++){
+      var t = db.teams[i];
+      if(!t.parent || String(t.parent).indexOf("PHONG")!==0) continue;
+      var o = document.createElement("option");
+      o.value = "team:"+t.id;
+      o.textContent = "📌 " + t.name;
+      sel.appendChild(o);
+    }
+    for(var j=0;j<db.users.length;j++){
+      var u = db.users[j]; if(!u.active) continue;
+      var ou = document.createElement("option");
+      ou.value = "user:"+u.id;
+      ou.textContent = "👤 " + u.name;
+      sel.appendChild(ou);
+    }
+    sel.value = state.fltAssignee || "";
+  }
+
+  function renderFeed(){
+    var s = getStream(state.curStreamId);
+    var box = $("feedBox"); box.innerHTML = "";
+    if(!s){ box.innerHTML = '<div class="muted small">Chọn WorkStream để xem feed.</div>'; return; }
+    var items = [];
+    for(var i=0;i<db.events.length;i++) if(db.events[i].streamId===s.id) items.push(db.events[i]);
+    items.sort(function(a,b){ return (a.at>b.at)?1:-1; });
+    if(!items.length){ box.innerHTML='<div class="muted small">Chưa có hoạt động.</div>'; return; }
+
+    for(var k=0;k<items.length;k++){
+      var e = items[k];
+      var by = getUser(e.by);
+      var div = document.createElement("div");
+      div.className = "bubble" + (e.by===state.me ? " me" : "");
+      div.innerHTML =
+        '<div class="small muted"><b>'+esc((by&&by.name)||"")+'</b> · <span class="mono">'+fmt(e.at)+'</span></div>'+
+        '<div style="margin-top:6px;white-space:pre-wrap">'+esc(e.text)+'</div>'+
+        (e.refTaskId ? '<div style="margin-top:8px"><button class="btn jsOpenTask" data-id="'+esc(e.refTaskId)+'">Mở thẻ việc</button></div>' : '');
+      box.appendChild(div);
+    }
+    // bind open task
+    var btns = box.querySelectorAll(".jsOpenTask");
+    for(var b=0;b<btns.length;b++){
+      btns[b].onclick = function(){ openTask(this.getAttribute("data-id")); };
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function nextCode(){
+    var year = new Date().getFullYear();
+    var prefix = "CV-"+year+"-";
+    var max = 0;
+    for(var i=0;i<db.tasks.length;i++){
+      var c = db.tasks[i].code||"";
+      if(c.indexOf(prefix)===0){
+        var n = parseInt(c.slice(prefix.length),10);
+        if(!isNaN(n) && n>max) max=n;
+      }
+    }
+    var next = max+1;
+    return prefix + (next<10?"00":(next<100?"0":"")) + next;
+  }
+
+  function renderTasks(){
+    var s = getStream(state.curStreamId);
+    var box = $("taskList"); box.innerHTML = "";
+    if(!s){ box.innerHTML = '<div class="muted small">Chọn WorkStream để xem thẻ việc.</div>'; return; }
+
+    var tasks = db.tasks.filter(function(t){ return t.streamId===s.id; });
+    if(state.fltStatus) tasks = tasks.filter(function(t){ return t.status===state.fltStatus; });
+    if(state.fltAssignee){
+      var p = state.fltAssignee.split(":");
+      tasks = tasks.filter(function(t){ return t.assignType===p[0] && t.assigneeId===p[1]; });
+    }
+    tasks.sort(function(a,b){
+      var la=isLate(a), lb=isLate(b);
+      if(la!==lb) return la?-1:1;
+      var da=a.due||"9999-12-31", dbb=b.due||"9999-12-31";
+      if(da!==dbb) return (da<dbb)?-1:1;
+      return (a.createdAt<b.createdAt)?1:-1;
+    });
+
+    if(!tasks.length){ box.innerHTML='<div class="muted small">Chưa có thẻ việc.</div>'; return; }
+
+    for(var i=0;i<tasks.length;i++){
+      (function(t){
+        var div = document.createElement("div");
+        div.className = "item";
+        div.onclick = function(){ openTask(t.id); };
+        div.innerHTML =
+          '<div class="hrow">'+
+            '<div style="min-width:0">'+
+              '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+                '<span class="mono" style="font-weight:900">'+esc(t.code)+'</span>'+
+                '<span class="chip '+statusClass(t.status)+'">'+statusTxt(t.status)+'</span>'+
+                (isLate(t)?'<span class="chip late">Trễ</span>':'')+
+              '</div>'+
+              '<div style="margin-top:6px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(t.title)+'</div>'+
+              '<div class="small muted" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nhận: <b>'+esc(assigneeLabel(t))+'</b> · Hạn: <span class="mono">'+esc(t.due||"—")+'</span></div>'+
+            '</div>'+
+            '<div class="small muted" style="text-align:right">'+(t.priority==="urgent"?"🔥 Gấp":"• Bình thường")+'</div>'+
+          '</div>';
+        box.appendChild(div);
+      })(tasks[i]);
+    }
+  }
+
+  function renderMyTasks(){
+    var box = $("myTaskList"); box.innerHTML="";
+    var me = getUser(state.me);
+    if(!me){ box.innerHTML='<div class="muted small">Chưa chọn người.</div>'; return; }
+    var myTeamId = me.teamId;
+
+    var tasks = db.tasks.filter(function(t){
+      return (t.assignType==="user" && t.assigneeId===me.id) || (t.assignType==="team" && t.assigneeId===myTeamId);
+    });
+
+    var f = $("myflt").value;
+    if(f!=="all"){
+      if(f==="late") tasks = tasks.filter(isLate);
+      else tasks = tasks.filter(function(t){ return t.status===f; });
+    }
+    tasks.sort(function(a,b){
+      var la=isLate(a), lb=isLate(b);
+      if(la!==lb) return la?-1:1;
+      var da=a.due||"9999-12-31", dbb=b.due||"9999-12-31";
+      return (da<dbb)?-1:1;
+    });
+
+    if(!tasks.length){ box.innerHTML='<div class="muted small">Không có việc.</div>'; return; }
+
+    for(var i=0;i<tasks.length;i++){
+      (function(t){
+        var s = getStream(t.streamId);
+        var div = document.createElement("div");
+        div.className="item";
+        div.onclick=function(){
+          state.view="streams"; $("selView").value="streams";
+          state.curStreamId=t.streamId; clearUnread(t.streamId,state.me); try{save();}catch(e){}
+          renderAll(); openTask(t.id);
+        };
+        div.innerHTML =
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+            '<span class="mono" style="font-weight:900">'+esc(t.code)+'</span>'+
+            '<span class="chip '+statusClass(t.status)+'">'+statusTxt(t.status)+'</span>'+
+            (isLate(t)?'<span class="chip late">Trễ</span>':'')+
+          '</div>'+
+          '<div style="margin-top:6px;font-weight:800">'+esc(t.title)+'</div>'+
+          '<div class="small muted">Nhóm: <b>'+esc((s&&s.name)||"")+'</b> · Hạn: <span class="mono">'+esc(t.due||"—")+'</span></div>';
+        box.appendChild(div);
+      })(tasks[i]);
+    }
+  }
+
+  function renderPeople(){
+    var teamBox=$("teamList"), userBox=$("userList");
+    teamBox.innerHTML=""; userBox.innerHTML="";
+
+    var teams = db.teams.filter(function(t){ return t.parent && String(t.parent).indexOf("PHONG")===0; });
+    if(!teams.length) teamBox.innerHTML='<div class="muted small">Chưa có tổ.</div>';
+    for(var i=0;i<teams.length;i++){
+      (function(t){
+        var count = db.users.filter(function(u){ return u.active && u.teamId===t.id; }).length;
+        var div=document.createElement("div");
+        div.className="item";
+        div.innerHTML='<div style="font-weight:900">'+esc(t.name)+'</div><div class="small muted">'+count+' người</div>';
+        teamBox.appendChild(div);
+      })(teams[i]);
+    }
+
+    for(var j=0;j<db.users.length;j++){
+      (function(u){
+        var team=getTeam(u.teamId);
+        var role=(u.role==="head"?"Trưởng phòng":(u.role==="lead"?"Tổ trưởng":"Nhân viên"));
+        var div=document.createElement("div");
+        div.className="item";
+        div.innerHTML='<div style="font-weight:900">'+esc(u.name)+'</div><div class="small muted">'+role+' · '+esc((team&&team.name)||"")+'</div>';
+        userBox.appendChild(div);
+      })(db.users[j]);
+    }
+  }
+
+  function renderSearch(){
+    var box=$("searchResult"); box.innerHTML="";
+    if(!state.searchItems.length){
+      box.innerHTML='<div class="muted small">Nhập từ khóa và bấm Tìm.</div>'; return;
+    }
+    for(var i=0;i<state.searchItems.length;i++){
+      (function(t){
+        var s = getStream(t.streamId);
+        var div=document.createElement("div");
+        div.className="item";
+        div.onclick=function(){
+          state.view="streams"; $("selView").value="streams";
+          state.curStreamId=t.streamId; clearUnread(t.streamId,state.me); try{save();}catch(e){}
+          renderAll(); openTask(t.id);
+        };
+        div.innerHTML =
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+            '<span class="mono" style="font-weight:900">'+esc(t.code)+'</span>'+
+            '<span class="chip '+statusClass(t.status)+'">'+statusTxt(t.status)+'</span>'+
+          '</div>'+
+          '<div style="margin-top:6px;font-weight:800">'+esc(t.title)+'</div>'+
+          '<div class="small muted">Nhóm: <b>'+esc((s&&s.name)||"")+'</b> · Nhận: <b>'+esc(assigneeLabel(t))+'</b></div>';
+        box.appendChild(div);
+      })(state.searchItems[i]);
+    }
+  }
+
+  function renderAll(){
+    renderViews();
+    renderMe();
+    renderStreams();
+    renderStreamHeader();
+    renderAssigneeFilter();
+    renderFeed();
+    renderTasks();
+    renderMyTasks();
+    renderSearch();
+    renderPeople();
+  }
+
+  // ===== Actions =====
+  function addStream(){
+    openModal("Tạo WorkStream","(V1) Tự động thêm tất cả nhân sự đang kích hoạt vào nhóm",
+      '<div class="row">'+
+        '<div><div class="small muted"><b>Tên nhóm</b></div><input class="input" id="mSName" placeholder="VD: Phòng – Giao việc chung"/></div>'+
+        '<div><div class="small muted"><b>Mô tả</b></div><input class="input" id="mSDesc" placeholder="VD: Nhóm công việc cấp Phòng"/></div>'+
+      '</div>',
+      [
+        {text:"Tạo", className:"btn primary", onClick:function(){
+          var name=($("mSName").value||"").trim();
+          if(!name){ diag("Bạn chưa nhập tên nhóm.", true); return; }
+          var desc=($("mSDesc").value||"").trim();
+          var members=db.users.filter(function(u){return u.active;}).map(function(u){return u.id;});
+          var s={id:uid(), name:name, desc:desc, memberIds:members, unread:{}};
+          db.streams.push(s);
+          state.curStreamId=s.id;
+          addEvent(s.id,"note","Tạo WorkStream: "+name, state.me, null);
+          clearUnread(s.id,state.me);
+          try{save();}catch(e){}
+          closeModal(); renderAll();
+        }},
+        {text:"Hủy", className:"btn", onClick:closeModal}
+      ]
+    );
+  }
+
+  function editStream(){
+    var s=getStream(state.curStreamId);
+    if(!s){ diag("Chưa chọn WorkStream.", true); return; }
+    openModal("Sửa WorkStream","",
+      '<div class="row">'+
+        '<div><div class="small muted"><b>Tên nhóm</b></div><input class="input" id="mSName" value="'+esc(s.name)+'"/></div>'+
+        '<div><div class="small muted"><b>Mô tả</b></div><input class="input" id="mSDesc" value="'+esc(s.desc||"")+'"/></div>'+
+      '</div>',
+      [
+        {text:"Lưu", className:"btn primary", onClick:function(){
+          var name=($("mSName").value||"").trim();
+          if(!name){ diag("Tên nhóm không được trống.", true); return; }
+          s.name=name; s.desc=($("mSDesc").value||"").trim();
+          addEvent(s.id,"note","Cập nhật WorkStream: "+name, state.me, null);
+          try{save();}catch(e){}
+          closeModal(); renderAll();
+        }},
+        {text:"Hủy", className:"btn", onClick:closeModal}
+      ]
+    );
+  }
+
+  function delStream(){
+    var s=getStream(state.curStreamId);
+    if(!s){ diag("Chưa chọn WorkStream.", true); return; }
+    if(!confirm('Xóa WorkStream "'+s.name+'"? (xóa cả tasks/events)')) return;
+    db.tasks = db.tasks.filter(function(t){return t.streamId!==s.id;});
+    db.events = db.events.filter(function(e){return e.streamId!==s.id;});
+    db.streams = db.streams.filter(function(x){return x.id!==s.id;});
+    state.curStreamId = db.streams.length ? db.streams[0].id : null;
+    try{save();}catch(e){}
+    renderAll();
+  }
+
+  function addTask(){
+    var s=getStream(state.curStreamId);
+    if(!s){ diag("Chọn WorkStream trước khi tạo việc.", true); return; }
+
+    var teamOpts = db.teams.filter(function(t){return t.parent && String(t.parent).indexOf("PHONG")===0;})
+      .map(function(t){return '<option value="team:'+t.id+'">📌 '+esc(t.name)+'</option>';}).join("");
+    var userOpts = db.users.filter(function(u){return u.active;})
+      .map(function(u){return '<option value="user:'+u.id+'">👤 '+esc(u.name)+'</option>';}).join("");
+
+    openModal("Tạo Task","",
+      '<div style="display:grid;gap:10px">'+
+        '<div class="row">'+
+          '<div><div class="small muted"><b>Tiêu đề</b></div><input class="input" id="mTTitle" placeholder="VD: Kiểm tra tiếp điểm máy cắt..."/></div>'+
+          '<div style="max-width:220px"><div class="small muted"><b>Hạn</b></div><input class="input" id="mTDue" type="date" value="'+ymd()+'"/></div>'+
+        '</div>'+
+        '<div class="row">'+
+          '<div><div class="small muted"><b>Giao cho</b></div><select id="mTAss"><optgroup label="Tổ">'+teamOpts+'</optgroup><optgroup label="Cá nhân">'+userOpts+'</optgroup></select></div>'+
+          '<div style="max-width:220px"><div class="small muted"><b>Mức độ</b></div><select id="mTPri"><option value="normal">Bình thường</option><option value="urgent">Gấp</option></select></div>'+
+        '</div>'+
+        '<div><div class="small muted"><b>Mô tả</b></div><textarea id="mTDesc" rows="5"></textarea></div>'+
+      '</div>',
+      [
+        {text:"Tạo", className:"btn primary", onClick:function(){
+          var title=($("mTTitle").value||"").trim();
+          if(!title){ diag("Bạn chưa nhập tiêu đề việc.", true); return; }
+          var ass=$("mTAss").value.split(":");
+          var due=$("mTDue").value||"";
+          var pri=$("mTPri").value||"normal";
+          var desc=($("mTDesc").value||"").trim();
+          var t={id:uid(), code:nextCode(), streamId:s.id, title:title, desc:desc, assignType:ass[0], assigneeId:ass[1], createdBy:state.me, createdAt:nowISO(), due:due, priority:pri, status:"todo"};
+          db.tasks.push(t);
+          addEvent(s.id,"task","Tạo việc "+t.code+": "+title+" → "+assigneeLabel(t)+" (hạn "+(due||"—")+")", state.me, t.id);
+          try{save();}catch(e){}
+          closeModal(); renderAll();
+        }},
+        {text:"Hủy", className:"btn", onClick:closeModal}
+      ]
+    );
+    setTimeout(function(){ var el=$("mTTitle"); if(el) el.focus(); }, 50);
+  }
+
+  function openTask(taskId){
+    var t=getTask(taskId);
+    if(!t){ diag("Không tìm thấy task.", true); return; }
+    var me=getUser(state.me);
+    var canApprove = (state.me===t.createdBy) || (me && me.role==="head");
+
+    openModal("Thẻ việc: "+t.code, "Nhận: "+assigneeLabel(t),
+      '<div style="display:grid;gap:10px">'+
+        '<div class="row">'+
+          '<div><div class="small muted"><b>Tiêu đề</b></div><input class="input" id="mETitle" value="'+esc(t.title)+'"/></div>'+
+          '<div style="max-width:220px"><div class="small muted"><b>Hạn</b></div><input class="input" id="mEDue" type="date" value="'+esc(t.due||"")+'"/></div>'+
+        '</div>'+
+        '<div class="row">'+
+          '<div><div class="small muted"><b>Trạng thái</b></div>'+
+            '<select id="mEStatus">'+
+              '<option value="todo" '+(t.status==="todo"?"selected":"")+'>Todo</option>'+
+              '<option value="doing" '+(t.status==="doing"?"selected":"")+'>Doing</option>'+
+              '<option value="done_wait" '+(t.status==="done_wait"?"selected":"")+'>Done (chờ duyệt)</option>'+
+              '<option value="closed" '+(t.status==="closed"?"selected":"")+'>Closed</option>'+
+            '</select>'+
+          '</div>'+
+          '<div style="max-width:220px"><div class="small muted"><b>Mức độ</b></div>'+
+            '<select id="mEPri"><option value="normal" '+(t.priority==="normal"?"selected":"")+'>Bình thường</option><option value="urgent" '+(t.priority==="urgent"?"selected":"")+'>Gấp</option></select>'+
+          '</div>'+
+        '</div>'+
+        '<div><div class="small muted"><b>Mô tả</b></div><textarea id="mEDesc" rows="6">'+esc(t.desc||"")+'</textarea></div>'+
+        '<div class="small muted">Trễ hạn: <b>'+(isLate(t)?"CÓ":"KHÔNG")+'</b> · Quyền duyệt đóng: <b>'+(canApprove?"CÓ":"KHÔNG")+'</b></div>'+
+      '</div>',
+      [
+        {text:"Lưu", className:"btn primary", onClick:function(){
+          var old=t.status;
+          t.title=($("mETitle").value||"").trim()||t.title;
+          t.due=$("mEDue").value||"";
+          t.priority=$("mEPri").value||"normal";
+          t.desc=$("mEDesc").value||"";
+          var ns=$("mEStatus").value;
+          if(ns!==t.status){
+            if(ns==="closed" && !canApprove){ diag("Chỉ người giao hoặc Trưởng phòng mới duyệt đóng (Closed).", true); return; }
+            t.status=ns;
+            addEvent(t.streamId,"status","Đổi trạng thái "+t.code+": "+statusTxt(old)+" → "+statusTxt(t.status), state.me, t.id);
+          }
+          try{save();}catch(e){}
+          closeModal(); renderAll();
+        }},
+        {text:"Hoàn thành (chờ duyệt)", className:"btn", onClick:function(){
+          var old=t.status; t.status="done_wait";
+          addEvent(t.streamId,"status","Hoàn thành "+t.code+": "+statusTxt(old)+" → Done (chờ duyệt)", state.me, t.id);
+          try{save();}catch(e){}
+          closeModal(); renderAll();
+        }},
+        {text:"Duyệt đóng", className: canApprove ? "btn primary" : "btn", onClick:function(){
+          if(!canApprove){ diag("Bạn không có quyền duyệt đóng.", true); return; }
+          var old=t.status; t.status="closed";
+          addEvent(t.streamId,"approve","Duyệt đóng "+t.code+": "+statusTxt(old)+" → Closed", state.me, t.id);
+          try{save();}catch(e){}
+          closeModal(); renderAll();
+        }},
+        {text:"Xóa", className:"btn danger", onClick:function(){
+          if(!confirm("Xóa "+t.code+"?")) return;
+          db.tasks=db.tasks.filter(function(x){return x.id!==t.id;});
+          addEvent(t.streamId,"note","Xóa việc "+t.code+": "+t.title, state.me, null);
+          try{save();}catch(e){}
+          closeModal(); renderAll();
+        }},
+        {text:"Đóng", className:"btn", onClick:closeModal}
+      ]
+    );
+  }
+
+  function sendFeed(){
+    var s=getStream(state.curStreamId);
+    if(!s){ diag("Chọn WorkStream trước.", true); return; }
+    var txt=($("txtFeed").value||"").trim();
+    if(!txt) return;
+    addEvent(s.id,"note",txt,state.me,null);
+    $("txtFeed").value="";
+    renderAll();
+  }
+
+  function doSearch(){
+    var q=($("qAll").value||"").trim().toLowerCase();
+    if(!q){ state.searchItems=[]; renderSearch(); return; }
+    var hits=[];
+    for(var i=0;i<db.tasks.length;i++){
+      var t=db.tasks[i];
+      var s=(getStream(t.streamId)||{}).name||"";
+      var c=(getUser(t.createdBy)||{}).name||"";
+      var blob=(t.code+" "+t.title+" "+(t.desc||"")+" "+s+" "+c+" "+assigneeLabel(t)).toLowerCase();
+      if(blob.indexOf(q)!==-1) hits.push(t);
+    }
+    state.searchItems=hits;
+    renderSearch();
+  }
+
+  // ===== People quick add =====
+  function addTeam(){
+    openModal("Thêm Tổ","",
+      '<div><div class="small muted"><b>Tên tổ</b></div><input class="input" id="mTeamName" placeholder="VD: Tổ Vận hành"/></div>',
+      [
+        {text:"Thêm", className:"btn primary", onClick:function(){
+          var name=($("mTeamName").value||"").trim();
+          if(!name){ diag("Chưa nhập tên tổ.", true); return; }
+          db.teams.push({id:uid(), name:name, parent:"PHONG-001"});
+          try{save();}catch(e){}
+          closeModal(); renderPeople();
+        }},
+        {text:"Hủy", className:"btn", onClick:closeModal}
+      ]
+    );
+  }
+
+  function addUser(){
+    var teamOpts = "";
+    for(var i=0;i<db.teams.length;i++){
+      var t=db.teams[i];
+      if(t.id==="PHONG-001" || (t.parent && String(t.parent).indexOf("PHONG")===0)){
+        teamOpts += '<option value="'+t.id+'">'+esc(t.name)+'</option>';
+      }
+    }
+    openModal("Thêm Nhân sự","",
+      '<div style="display:grid;gap:10px">'+
+        '<div><div class="small muted"><b>Họ tên</b></div><input class="input" id="mUName" placeholder="VD: Nguyễn Văn A"/></div>'+
+        '<div class="row">'+
+          '<div><div class="small muted"><b>Thuộc tổ</b></div><select id="mUTeam">'+teamOpts+'</select></div>'+
+          '<div style="max-width:220px"><div class="small muted"><b>Vai trò</b></div><select id="mURole"><option value="staff">Nhân viên</option><option value="lead">Tổ trưởng</option><option value="head">Trưởng phòng</option></select></div>'+
+        '</div>'+
+      '</div>',
+      [
+        {text:"Thêm", className:"btn primary", onClick:function(){
+          var name=($("mUName").value||"").trim();
+          if(!name){ diag("Chưa nhập họ tên.", true); return; }
+          db.users.push({id:uid(), name:name, teamId:$("mUTeam").value, role:$("mURole").value, active:true});
+          // auto add to all streams
+          for(var i=0;i<db.streams.length;i++){
+            var s=db.streams[i];
+            var newId=db.users[db.users.length-1].id;
+            if(s.memberIds.indexOf(newId)===-1) s.memberIds.push(newId);
+          }
+          try{save();}catch(e){}
+          closeModal(); renderAll();
+        }},
+        {text:"Hủy", className:"btn", onClick:closeModal}
+      ]
+    );
+  }
+
+  // ===== Export/Import JSON without FileSaver =====
+  function exportJSON(){
+    var json = JSON.stringify(db, null, 2);
+    // download via a tag
+    var blob = new Blob([json], {type:"application/json;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "BASE_V1.0.2_backup_"+ymd()+".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+  function importJSON(){ $("filePick").click(); }
+
+  $("filePick").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var obj = JSON.parse(reader.result);
+        if(!obj || !obj.streams || !obj.tasks || !obj.events) throw new Error("Sai định dạng JSON");
+        db = obj;
+        try{ save(); }catch(e2){}
+        state.curStreamId = db.streams.length ? db.streams[0].id : null;
+        diag("Nhập JSON thành công!", false);
+        renderAll();
+      }catch(err){
+        diag("Nhập JSON lỗi: " + err.message, true);
+      }finally{
+        $("filePick").value="";
+      }
+    };
+    reader.readAsText(f);
+  });
+
+  function resetAll(){
+    if(!confirm("Reset toàn bộ dữ liệu?")) return;
+    try{ localStorage.removeItem(LS_KEY); }catch(e){}
+    db = seed();
+    try{ save(); }catch(e2){}
+    state.curStreamId = db.streams[0].id;
+    state.me = db.users[0].id;
+    diag("Đã reset dữ liệu.", false);
+    renderAll();
+  }
+
+  // ===== Wire UI =====
+  $("selView").addEventListener("change", function(){ state.view=this.value; renderAll(); });
+  $("selMe").addEventListener("change", function(){
+    state.me=this.value;
+    if(state.curStreamId) clearUnread(state.curStreamId,state.me);
+    try{save();}catch(e){}
+    renderAll();
+  });
+
+  $("qStream").addEventListener("input", function(){ state.qStream=this.value; renderStreams(); });
+
+  $("fltStatus").addEventListener("change", function(){ state.fltStatus=this.value; renderTasks(); });
+  $("fltAssignee").addEventListener("change", function(){ state.fltAssignee=this.value; renderTasks(); });
+
+  $("btnAddStream").onclick = addStream;
+  $("btnEditStream").onclick = editStream;
+  $("btnDelStream").onclick = delStream;
+
+  $("btnAddTask").onclick = addTask;
+  $("btnSendFeed").onclick = sendFeed;
+  $("txtFeed").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); sendFeed(); } });
+
+  $("btnSearch").onclick = doSearch;
+  $("btnClearSearch").onclick = function(){ $("qAll").value=""; state.searchItems=[]; renderSearch(); };
+
+  $("btnAddTeam").onclick = addTeam;
+  $("btnAddUser").onclick = addUser;
+
+  $("btnExportJSON").onclick = exportJSON;
+  $("btnImportJSON").onclick = importJSON;
+  $("btnReset").onclick = resetAll;
+
+  $("myflt").addEventListener("change", renderMyTasks);
+
+  // ===== Init =====
+  try{
+    load();
+    state.curStreamId = db.streams.length ? db.streams[0].id : null;
+    // default me: head
+    for(var i=0;i<db.users.length;i++){ if(db.users[i].role==="head"){ state.me=db.users[i].id; break; } }
+    if(!state.me && db.users.length) state.me=db.users[0].id;
+
+    if(state.curStreamId) clearUnread(state.curStreamId, state.me);
+    try{save();}catch(e){}
+    renderAll();
+
+    diag("Đã khởi chạy OK. Nếu bạn thấy giao diện này thì code chạy rồi ✅", false);
+  }catch(err){
+    diag("Init lỗi: "+err.message, true);
+  }
+
+  // expose
+  window.openTask = openTask;
+})();
+</script>
+</body>
+</html>

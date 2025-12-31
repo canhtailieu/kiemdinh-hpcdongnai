@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Danh mục CCDC</title>
+
+  <!-- XLSX để xuất Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f6f8fb;--card:#fff;--text:#0f172a;--muted:#667085;--accent:#4f46e5;
+      --line:#e6e8ee;--grid:#edf1f6;--shadow:0 10px 30px rgba(2,8,23,.06);
+
+      --sb:#0b1220; --sb2:#0f1b2d; --sbText:#e5e7eb; --sbMuted:#9aa8c2;
+      --sbItem:rgba(255,255,255,.045);
+      --sbItemHover:rgba(79,70,229,.22);
+      --sbItemActive:rgba(79,70,229,.46);
+      --sbStroke:rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:var(--bg);color:var(--text)
+    }
+    a{color:inherit}
+    .layout{display:flex;min-height:100vh}
+
+    /* ===== Sidebar ===== */
+    .sidebar{
+      width:290px;
+      background:linear-gradient(180deg,var(--sb),var(--sb2));
+      color:#fff;
+      position:fixed;inset:0 auto 0 0;
+      padding:12px;
+      overflow:auto
+    }
+
+    .brand{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 10px 12px;
+      border-bottom:1px solid var(--sbStroke);
+      margin-bottom:10px
+    }
+    .brand .logo{
+      width:34px;height:34px;border-radius:10px;
+      background:rgba(255,255,255,.10);
+      display:grid;place-items:center;
+      font-weight:800;
+      font-size:16px;
+    }
+    .brand .t{
+      font-weight:800;
+      letter-spacing:.2px;
+      font-size:14px;
+      line-height:1.2;
+    }
+    .brand .sb-sub{
+      font-size:11px;
+      color:rgba(154,168,194,.9);
+      margin-top:2px
+    }
+
+    .sb-group{
+      font-size:11px;
+      color:rgba(154,168,194,.95);
+      margin:12px 0 8px;
+      padding:0 6px;
+      letter-spacing:.25px;
+      text-transform:uppercase;
+    }
+
+    .sb-item{
+      display:flex;align-items:center;gap:10px;
+      text-decoration:none;color:rgba(229,231,235,.92);
+      background:var(--sbItem);
+      padding:9px 10px;border-radius:12px;
+      margin-bottom:6px;
+      border:1px solid transparent;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+    }
+    .sb-item:hover{
+      background:var(--sbItemHover);
+      border-color:rgba(79,70,229,.22);
+      transform:translateY(-1px);
+    }
+    .sb-item.active{
+      background:var(--sbItemActive);
+      border-color:rgba(79,70,229,.25);
+      color:#fff;
+    }
+    .sb-ico{
+      width:20px;height:20px;border-radius:8px;
+      background:rgba(255,255,255,.09);
+      display:grid;place-items:center;
+      font-size:12px;
+      flex:0 0 20px;
+    }
+    .sb-label{
+      font-weight:650;
+      font-size:13px;
+      letter-spacing:.1px;
+    }
+
+    /* ===== CCDC dropdown ===== */
+    .ccdc-wrap{
+      border-radius:12px;overflow:hidden;margin-top:10px;
+      background:rgba(255,255,255,.035);
+      border:1px solid rgba(255,255,255,.04);
+    }
+    .ccdc-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:8px 10px;
+      background:rgba(255,255,255,.055);
+      cursor:pointer;user-select:none;
+      transition:background .15s ease;
+    }
+    .ccdc-head:hover{background:rgba(255,255,255,.07)}
+    .ccdc-head .left{
+      display:flex;align-items:center;gap:8px;
+      font-weight:700;
+      color:rgba(229,231,235,.92);
+      letter-spacing:.15px;font-size:13px;
+    }
+    .ccdc-head .caret{
+      width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid rgba(148,163,184,.95);
+      transition:transform .18s ease;
+    }
+    .ccdc-head.open .caret{transform:rotate(180deg)}
+    .ccdc-body{padding:6px 8px 8px;display:none}
+    .ccdc-body.open{display:block}
+
+    .unit-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+    .unit-item{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:7px 10px;border-radius:10px;
+      background:rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.05);
+      color:rgba(229,231,235,.9);
+      cursor:pointer;text-decoration:none;font-size:12.5px;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+    }
+    .unit-item:hover{
+      background:rgba(79,70,229,.20);
+      border-color:rgba(79,70,229,.20);
+      transform:translateY(-1px);
+    }
+    .unit-item.active{
+      background:rgba(79,70,229,.42);
+      border-color:rgba(79,70,229,.35);
+      color:#fff
+    }
+    .unit-name{font-weight:650;letter-spacing:.15px}
+    .badge{
+      font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;
+      background:rgba(255,255,255,.14);color:#fff;white-space:nowrap
+    }
+    .unit-add{
+      margin-top:6px;
+      display:flex;
+      justify-content:flex-end;
+      gap:8px;
+    }
+    .plus{
+      width:28px;height:28px;border-radius:10px;border:1px solid rgba(255,255,255,.20);
+      background:rgba(255,255,255,.10);color:#fff;font-weight:800;cursor:pointer;
+      transition:background .15s ease, transform .12s ease;
+    }
+    .plus:hover{background:rgba(79,70,229,.32);transform:translateY(-1px)}
+    .plus.danger:hover{background:rgba(220,38,38,.35)}
+
+    /* ===== Content ===== */
+    .content{margin-left:290px;width:calc(100% - 290px);padding:18px 18px 40px}
+
+    header{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
+    header .top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+    h1{margin:0;font-size:20px;color:#0f172a}
+    .sub{color:var(--muted);font-size:12px;margin-top:6px}
+
+    .card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px;margin-top:14px}
+    .help{color:var(--muted);font-size:12px;margin-top:6px}
+    label{font-size:12px;color:var(--muted);display:block;margin:10px 0 6px}
+    input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+    textarea{min-height:72px;resize:vertical}
+    .row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .row4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    @media(max-width:1100px){.row,.row4{grid-template-columns:1fr}}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    button{border:0;border-radius:10px;padding:10px 12px;font-weight:900;cursor:pointer}
+    .b1{background:var(--accent);color:#fff}
+    .b2{background:#eef1f6;color:#0f172a}
+    .b3{background:#f7f8fb}
+    .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:separate;border-spacing:0;min-width:1300px}
+    th,td{padding:10px 10px;border-bottom:1px solid var(--grid);border-right:1px solid var(--grid);vertical-align:top}
+    th:first-child,td:first-child{border-left:1px solid var(--grid)}
+    thead th{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line);font-size:12px;color:#334155;text-align:left}
+    tbody tr:nth-child(odd){background:#fafcff}
+    tbody tr:hover{background:#f4f6ff}
+    .muted{color:var(--muted);font-size:12px}
+    .hide{display:none !important}
+
+    .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#16a34a;color:#fff;
+      padding:10px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(2,8,23,.25);
+      font:900 14px/1.2 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .22s ease, transform .22s ease;z-index:9999}
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">📋</div>
+      <div>
+        <div class="t">KIỂM ĐỊNH THIẾT BỊ</div>
+        <div class="sb-sub">Menu danh mục</div>
+      </div>
+    </div>
+
+    <div class="sb-group">TỔNG QUAN</div>
+    <a class="sb-item" href="dashboard.html">
+      <div class="sb-ico">📊</div>
+      <div>
+        <div class="sb-label">Dashboard toàn nhà máy</div>
+        <div class="sb-sub">Tổng hợp &amp; cảnh báo</div>
+      </div>
+    </a>
+
+    <div class="sb-group">DANH MỤC</div>
+    <a class="sb-item" href="equipment_ptn.html"><div class="sb-ico">🔬</div><div class="sb-label">Thiết bị Phòng thí nghiệm</div></a>
+    <a class="sb-item" href="equipment_meter.html"><div class="sb-ico">⚡</div><div class="sb-label">Thiết bị đo đếm điện năng</div></a>
+    <a class="sb-item" href="#"><div class="sb-ico">🦺</div><div class="sb-label">Thiết bị An toàn – ATLĐ</div></a>
+    <a class="sb-item" href="#"><div class="sb-ico">📄</div><div class="sb-label">Thiết bị theo Thông tư 02</div></a>
+    <a class="sb-item" href="#"><div class="sb-ico">⚠️</div><div class="sb-label">Thiết bị yêu cầu nghiệm ngặt</div></a>
+
+    <!-- CCDC dropdown -->
+    <div class="ccdc-wrap">
+      <div class="ccdc-head open" id="ccdcHead" onclick="toggleCCDC()">
+        <div class="left">
+          <span style="width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);display:grid;place-items:center">🧰</span>
+          <span>CCDC</span>
+        </div>
+        <div class="caret"></div>
+      </div>
+
+      <div class="ccdc-body open" id="ccdcBody">
+        <a class="unit-item" href="javascript:void(0)" id="unit_all" onclick="setUnit('')">
+          <span class="unit-name">TẤT CẢ</span>
+          <span class="badge" id="badgeAll">0</span>
+        </a>
+
+        <div class="unit-list" id="unitList"></div>
+
+        <div class="unit-add">
+          <button class="plus danger" title="Xoá phòng ban trống (đang chọn)" onclick="deleteEmptyUnit()">🗑</button>
+          <button class="plus" title="Thêm phòng ban" onclick="addUnit()">+</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content">
+    <header>
+      <div class="top">
+        <div>
+          <h1>🧰 Danh mục CCDC</h1>
+          <div class="sub" id="subTitle">Danh sách CCDC theo phòng ban (lọc bên sidebar). Nhấn “+ Thêm mới” để nhập.</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="b1" onclick="showFormForNew()">+ Thêm mới</button>
+          <button class="b3" onclick="exportExcel()">Xuất Excel</button>
+          <button class="b2" onclick="clearAll()">Xoá tất cả</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <span class="muted">Tìm:</span>
+        <input id="q" type="text" placeholder="Phòng ban / mã / tên / vị trí / người dùng / ghi chú / năm / thông số..." oninput="render()" style="min-width:280px;flex:1">
+      </div>
+    </header>
+
+    <!-- TABLE -->
+    <section class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <h2 style="margin:0;font-size:16px">Danh sách CCDC</h2>
+        <div class="muted" id="countLabel">—</div>
+      </div>
+      <div class="table-wrap" style="margin-top:10px">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:70px">STT</th>
+              <th style="width:140px">Phòng ban</th>
+              <th style="width:110px">Năm</th>
+              <th style="width:180px">Mã (duy nhất)</th>
+              <th style="width:360px">Tên CCDC</th>
+              <th style="width:260px">Thông số kỹ thuật</th>
+              <th style="width:110px">SL</th>
+              <th style="width:120px">ĐVT</th>
+              <th style="width:220px">Vị trí</th>
+              <th style="width:220px">Người dùng</th>
+              <th style="width:160px">Ngày cấp</th>
+              <th style="width:150px">Tình trạng</th>
+              <th style="width:220px">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FORM -->
+    <section class="card hide" id="formCard">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <h2 style="margin:0;font-size:16px" id="formTitle">Thêm / Cập nhật CCDC</h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="b2" onclick="hideForm()">Đóng</button>
+        </div>
+      </div>
+      <div class="help">Mã CCDC là duy nhất. Nếu trùng mã khi thêm mới sẽ không lưu.</div>
+
+      <input type="hidden" id="editingIndex" value="-1">
+
+      <div class="row4">
+        <div>
+          <label>Phòng ban</label>
+          <select id="donVi"></select>
+        </div>
+        <div><label>Năm mua sắm</label><input id="nam" type="number" min="2000" step="1" placeholder="2025"></div>
+        <div><label>Mã CCDC (duy nhất)</label><input id="ma" type="text" placeholder="Ví dụ: CCDC-PTN-001"></div>
+        <div><label>Số lượng</label><input id="soLuong" type="number" min="1" step="1" value="1"></div>
+      </div>
+
+      <div class="row">
+        <div><label>Tên CCDC</label><input id="ten" type="text" placeholder="Ví dụ: Đồng hồ so Mitutoyo"></div>
+        <div><label>Đơn vị tính</label><input id="dvt" type="text" placeholder="cái / bộ / chiếc..."></div>
+        <div><label>Vị trí / nơi sử dụng</label><input id="viTri" type="text" placeholder="Kho / Phòng đo / Tổ..."></div>
+      </div>
+
+      <label>Thông số kỹ thuật</label>
+      <textarea id="thongSo" placeholder="VD: Hãng/Model, dải đo, độ chia, cấp chính xác, serial..."></textarea>
+
+      <div class="row">
+        <div>
+          <label>Tình trạng</label>
+          <select id="tinhTrang">
+            <option value="dang_su_dung">Đang sử dụng</option>
+            <option value="du_phong">Dự phòng</option>
+            <option value="hong">Hỏng</option>
+            <option value="thanh_ly">Thanh lý</option>
+          </select>
+        </div>
+        <div><label>Ngày cấp / bàn giao</label><input id="ngayCap" type="date"></div>
+        <div><label>Người sử dụng / quản lý</label><input id="nguoi" type="text" placeholder="Họ tên"></div>
+      </div>
+
+      <label>Ghi chú</label>
+      <textarea id="ghiChu" placeholder="Ghi chú (tuỳ chọn)"></textarea>
+
+      <div class="actions">
+        <button class="b1" onclick="save()">💾 Lưu</button>
+        <button class="b2" onclick="resetForm()">Làm mới</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ===== Keys ===== */
+const KEY_ITEMS = "dm_ccdc_v5_items";
+const KEY_UNITS = "dm_ccdc_v5_units";
+const $ = (id)=>document.getElementById(id);
+
+/* ===== Chuẩn hoá đơn vị (TNĐ=TND, SCĐ=SCD) ===== */
+function normalizeUnitName(u){
+  let s = String(u || "").trim();
+  if(!s) return "";
+  s = s.toUpperCase();
+  if(s === "TND") return "TNĐ";
+  if(s === "SCD") return "SCĐ";
+  return s;
+}
+
+const state = { items: loadItems(), units: loadUnits(), activeUnit: "" };
+
+/* ===== Toast ===== */
+function toast(msg, ok=true){
+  const el = $("toast");
+  el.textContent = msg;
+  el.style.background = ok ? "#16a34a" : "#dc2626";
+  el.style.opacity = "1";
+  el.style.transform = "translateX(-50%) translateY(-6px)";
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(()=>{
+    el.style.opacity = "0";
+    el.style.transform = "translateX(-50%)";
+  }, 1600);
+}
+
+/* ===== Storage ===== */
+function loadItems(){
+  try{
+    const raw = localStorage.getItem(KEY_ITEMS);
+    const arr = raw ? JSON.parse(raw) : [];
+    if(!Array.isArray(arr)) return [];
+    // migrate: normalize unit in old data
+    return arr.map(x=>{
+      const it = ({thongSo:"", ...x});
+      it.donVi = normalizeUnitName(it.donVi);
+      return it;
+    });
+  }catch(e){ return []; }
+}
+function storeItems(){ localStorage.setItem(KEY_ITEMS, JSON.stringify(state.items)); }
+
+function defaultUnits(){ return ["TNĐ","SCĐ","KTAT","PXVH"]; }
+function loadUnits(){
+  try{
+    const raw = localStorage.getItem(KEY_UNITS);
+    const arr = raw ? JSON.parse(raw) : null;
+    if(Array.isArray(arr) && arr.length) return uniqSorted(arr.map(normalizeUnitName));
+    return uniqSorted(defaultUnits());
+  }catch(e){ return uniqSorted(defaultUnits()); }
+}
+function storeUnits(){ localStorage.setItem(KEY_UNITS, JSON.stringify(state.units)); }
+
+function uniqSorted(arr){
+  const clean = arr.map(x=>normalizeUnitName(x)).filter(Boolean);
+  const set = Array.from(new Set(clean));
+  set.sort((a,b)=>a.localeCompare(b,"vi",{sensitivity:"base"}));
+  return set;
+}
+
+/* ===== UI: dropdown CCDC ===== */
+function toggleCCDC(){
+  $("ccdcHead").classList.toggle("open");
+  $("ccdcBody").classList.toggle("open");
+}
+
+/* ===== Form show/hide ===== */
+function showForm(){
+  $("formCard").classList.remove("hide");
+  window.scrollTo({top: document.body.scrollHeight, behavior:"smooth"});
+}
+function hideForm(){
+  $("formCard").classList.add("hide");
+  $("editingIndex").value = -1;
+}
+function showFormForNew(){
+  resetForm();
+  $("formTitle").textContent = "Thêm mới CCDC";
+  showForm();
+}
+
+/* ===== Data model ===== */
+function blank(){
+  return {
+    id: crypto.randomUUID(),
+    donVi: normalizeUnitName(state.activeUnit || (state.units[0] || "")),
+    nam: new Date().getFullYear(),
+    ma:"", ten:"",
+    thongSo:"",
+    soLuong:1, dvt:"",
+    viTri:"", nguoi:"",
+    ngayCap:"", tinhTrang:"dang_su_dung",
+    ghiChu:""
+  };
+}
+function labelTinhTrang(v){
+  if(v==="dang_su_dung") return "Đang sử dụng";
+  if(v==="du_phong") return "Dự phòng";
+  if(v==="hong") return "Hỏng";
+  if(v==="thanh_ly") return "Thanh lý";
+  return v || "";
+}
+
+/* ===== Units ===== */
+function countByUnit(){
+  const m = {};
+  state.items.forEach(it=>{
+    const k = normalizeUnitName(it.donVi);
+    if(!k) return;
+    m[k] = (m[k]||0) + 1;
+  });
+  return m;
+}
+
+function renderUnits(){
+  $("badgeAll").textContent = String(state.items.length || 0);
+  $("unit_all").classList.toggle("active", !state.activeUnit);
+
+  const list = $("unitList");
+  list.innerHTML = "";
+  const counts = countByUnit();
+
+  // đảm bảo units phản ánh đúng normalize (gộp TND->TNĐ, SCD->SCĐ)
+  state.units = uniqSorted(state.units);
+  storeUnits();
+
+  state.units.forEach(u=>{
+    const a = document.createElement("a");
+    a.className = "unit-item";
+    a.href = "javascript:void(0)";
+    a.onclick = ()=>setUnit(u);
+    a.classList.toggle("active", state.activeUnit===u);
+    a.innerHTML = `<span class="unit-name">${u}</span><span class="badge">${counts[u]||0}</span>`;
+    list.appendChild(a);
+  });
+
+  const sel = $("donVi");
+  sel.innerHTML = "";
+  state.units.forEach(u=>{
+    const o = document.createElement("option");
+    o.value = u; o.textContent = u;
+    sel.appendChild(o);
+  });
+  if(state.activeUnit && state.units.includes(state.activeUnit)) sel.value = state.activeUnit;
+}
+
+function addUnit(){
+  const v = prompt("Nhập tên phòng ban (VD: TNĐ / SCĐ / KTAT / PXVH...)");
+  if(!v) return;
+  const name = normalizeUnitName(v);
+  if(!name) return;
+  state.units = uniqSorted([...state.units, name]);
+  storeUnits();
+  renderUnits();
+  toast("Đã thêm phòng ban");
+}
+
+function setUnit(unit){
+  state.activeUnit = normalizeUnitName(unit || "");
+  $("subTitle").textContent = state.activeUnit
+    ? `Đang lọc phòng ban: ${state.activeUnit}. Nhấn “+ Thêm mới” để nhập.`
+    : "Danh sách CCDC theo phòng ban (lọc bên sidebar). Nhấn “+ Thêm mới” để nhập.";
+  renderUnits();
+  render();
+}
+
+/* ===== Xoá phòng ban khi danh mục trống ===== */
+function deleteEmptyUnit(){
+  const u = normalizeUnitName(state.activeUnit);
+  if(!u){
+    toast("Hãy chọn 1 phòng ban để xoá (bên sidebar).", false);
+    return;
+  }
+  const cnt = state.items.filter(it => normalizeUnitName(it.donVi) === u).length;
+  if(cnt > 0){
+    toast(`Không thể xoá "${u}" vì đang có ${cnt} CCDC.`, false);
+    return;
+  }
+  if(!confirm(`Xoá phòng ban "${u}"? (Chỉ xoá khi danh mục trống)`)) return;
+
+  state.units = state.units.filter(x => normalizeUnitName(x) !== u);
+  storeUnits();
+
+  state.activeUnit = "";
+  renderUnits();
+  render();
+  toast(`Đã xoá phòng ban: ${u}`);
+}
+
+/* ===== Mã duy nhất ===== */
+function normalizeCode(s){ return String(s||"").trim().toLowerCase(); }
+function existsMa(ma, ignoreIndex){
+  const code = normalizeCode(ma);
+  if(!code) return false;
+  return state.items.some((it, idx)=> idx!==ignoreIndex && normalizeCode(it.ma) === code);
+}
+
+/* ===== Form ===== */
+function resetForm(){
+  $("editingIndex").value = -1;
+  const it = blank();
+
+  renderUnits();
+  $("donVi").value = it.donVi || (state.units[0]||"");
+  $("nam").value = it.nam;
+  $("ma").value = it.ma;
+  $("ten").value = it.ten;
+  $("thongSo").value = it.thongSo;
+  $("soLuong").value = it.soLuong;
+  $("dvt").value = it.dvt;
+  $("viTri").value = it.viTri;
+  $("nguoi").value = it.nguoi;
+  $("ngayCap").value = it.ngayCap;
+  $("tinhTrang").value = it.tinhTrang;
+  $("ghiChu").value = it.ghiChu;
+}
+
+function save(){
+  const idx = Number($("editingIndex").value || -1);
+  const it = (idx>=0) ? {...state.items[idx]} : blank();
+
+  it.donVi = normalizeUnitName(($("donVi").value||"").trim());
+  it.nam = Number($("nam").value || new Date().getFullYear());
+  it.ma = ($("ma").value||"").trim();
+  it.ten = ($("ten").value||"").trim();
+  it.thongSo = ($("thongSo").value||"").trim();
+  it.soLuong = Number($("soLuong").value || 1);
+  it.dvt = ($("dvt").value||"").trim();
+  it.viTri = ($("viTri").value||"").trim();
+  it.nguoi = ($("nguoi").value||"").trim();
+  it.ngayCap = $("ngayCap").value;
+  it.tinhTrang = $("tinhTrang").value;
+  it.ghiChu = ($("ghiChu").value||"").trim();
+
+  if(!it.donVi){ toast("Vui lòng chọn Phòng ban", false); return; }
+  if(!it.ma){ toast("Vui lòng nhập Mã CCDC", false); return; }
+  if(!it.ten){ toast("Vui lòng nhập Tên CCDC", false); return; }
+
+  if(existsMa(it.ma, idx)){
+    toast("Mã CCDC đã tồn tại! Không lưu được vì mã phải duy nhất.", false);
+    return;
+  }
+
+  if(idx>=0) state.items[idx] = it;
+  else state.items.push(it);
+
+  // đảm bảo units có chứa donVi vừa lưu
+  if(it.donVi && !state.units.includes(it.donVi)){
+    state.units = uniqSorted([...state.units, it.donVi]);
+    storeUnits();
+  }
+
+  storeItems();
+  renderUnits();
+  render();
+  toast(idx>=0 ? "Đã cập nhật" : "Đã thêm mới");
+  hideForm();
+}
+
+function editAt(i){
+  const it = state.items[i];
+  $("editingIndex").value = i;
+  $("formTitle").textContent = "Cập nhật CCDC";
+  showForm();
+
+  renderUnits();
+  $("donVi").value = normalizeUnitName(it.donVi) || (state.units[0]||"");
+  $("nam").value = it.nam;
+  $("ma").value = it.ma;
+  $("ten").value = it.ten;
+  $("thongSo").value = it.thongSo || "";
+  $("soLuong").value = it.soLuong;
+  $("dvt").value = it.dvt;
+  $("viTri").value = it.viTri;
+  $("nguoi").value = it.nguoi;
+  $("ngayCap").value = it.ngayCap || "";
+  $("tinhTrang").value = it.tinhTrang || "dang_su_dung";
+  $("ghiChu").value = it.ghiChu || "";
+}
+
+function delAt(i){
+  const it = state.items[i];
+  if(!confirm(`Xoá: ${it.ten} (${it.ma})?`)) return;
+  state.items.splice(i,1);
+  storeItems();
+  renderUnits();
+  render();
+  toast("Đã xoá");
+}
+
+function clearAll(){
+  if(!confirm("Xoá TẤT CẢ dữ liệu CCDC?")) return;
+  state.items = [];
+  storeItems();
+  renderUnits();
+  render();
+  toast("Đã xoá hết");
+}
+
+/* ===== Export Excel ===== */
+function getFilteredList(){
+  const q = ($("q").value||"").toLowerCase();
+  return state.items.filter(it=>{
+    const u = normalizeUnitName(it.donVi);
+    if(state.activeUnit && u !== state.activeUnit) return false;
+    if(!q) return true;
+    return [
+      u,it.ma,it.ten,it.thongSo,it.viTri,it.nguoi,it.ghiChu,
+      String(it.nam),String(it.soLuong),it.dvt
+    ].join(" | ").toLowerCase().includes(q);
+  });
+}
+
+function exportExcel(){
+  if(typeof XLSX === "undefined"){
+    toast("Không tải được thư viện XLSX (cần internet).", false);
+    return;
+  }
+  const list = getFilteredList();
+  const rows = list.map((it, idx)=>({
+    "STT": idx+1,
+    "Phòng ban": normalizeUnitName(it.donVi) || "",
+    "Năm": it.nam,
+    "Mã CCDC": it.ma || "",
+    "Tên CCDC": it.ten || "",
+    "Thông số kỹ thuật": it.thongSo || "",
+    "Số lượng": it.soLuong,
+    "ĐVT": it.dvt || "",
+    "Vị trí": it.viTri || "",
+    "Người dùng": it.nguoi || "",
+    "Ngày cấp": it.ngayCap ? new Date(it.ngayCap).toLocaleDateString("vi-VN") : "",
+    "Tình trạng": labelTinhTrang(it.tinhTrang),
+    "Ghi chú": it.ghiChu || ""
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws["!cols"] = [
+    {wch:5},{wch:12},{wch:6},{wch:18},{wch:40},{wch:40},{wch:8},{wch:8},{wch:18},{wch:18},{wch:12},{wch:14},{wch:24}
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Danh_muc_CCDC");
+  XLSX.writeFile(wb, `Danh_muc_CCDC_${new Date().getFullYear()}.xlsx`);
+  toast("Đã xuất Excel");
+}
+
+/* ===== Render ===== */
+function render(){
+  const list = getFilteredList();
+  $("countLabel").textContent = state.activeUnit
+    ? `Phòng ban: ${state.activeUnit} — ${list.length} mục`
+    : `Tổng: ${list.length} mục`;
+
+  const tbody = $("tbody");
+  tbody.innerHTML = "";
+
+  let stt=0;
+  list.forEach(it=>{
+    const realIndex = state.items.findIndex(x=>x.id===it.id);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${++stt}</td>
+      <td><b>${normalizeUnitName(it.donVi)||""}</b></td>
+      <td>${it.nam}</td>
+      <td>${it.ma}</td>
+      <td><b>${it.ten}</b><div class="muted">${it.ghiChu||""}</div></td>
+      <td>${(it.thongSo||"").replaceAll("\n","<br>")}</td>
+      <td>${it.soLuong}</td>
+      <td>${it.dvt||""}</td>
+      <td>${it.viTri||""}</td>
+      <td>${it.nguoi||""}</td>
+      <td>${it.ngayCap ? new Date(it.ngayCap).toLocaleDateString("vi-VN") : ""}</td>
+      <td>${labelTinhTrang(it.tinhTrang)}</td>
+      <td>
+        <button class="b2" onclick="editAt(${realIndex})">Sửa</button>
+        <button class="b3" onclick="delAt(${realIndex})">Xoá</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  if(!list.length){
+    tbody.innerHTML = `<tr><td colspan="13" class="muted">Chưa có dữ liệu.</td></tr>`;
+  }
+
+  renderUnits();
+}
+
+/* ===== Init ===== */
+window.addEventListener("load", ()=>{
+  // migrate: gộp unit trong state.units + item.donVi
+  state.units = uniqSorted(state.units);
+  state.items = state.items.map(it=>({ ...it, donVi: normalizeUnitName(it.donVi) }));
+  storeUnits();
+  storeItems();
+
+  renderUnits();
+  setUnit("");
+  hideForm();
+  render();
+});
+</script>
+</body>
+</html>

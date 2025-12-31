@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thiết bị PTN – ISO/IEC 17025</title>
+  <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="%234f46e5"/><text x="50%" y="58%" text-anchor="middle" font-family="Arial" font-size="34" fill="white">PTN</text></svg>'>
+
+  <!-- ✅ XLSX để nhập Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f6f8fb;--card:#fff;--text:#0f172a;--muted:#667085;--brand:#1e3a8a;--accent:#4f46e5;
+      --ok:#16a34a;--warn:#ea580c;--bad:#dc2626;--line:#e6e8ee;--grid:#edf1f6;--shadow:0 10px 30px rgba(2,8,23,.06);
+
+      /* Sidebar chuẩn CCDC */
+      --sb:#0b1220; --sb2:#0f1b2d; --sbText:#e5e7eb; --sbMuted:#9aa8c2;
+      --sbItem:rgba(255,255,255,.045);
+      --sbItemHover:rgba(79,70,229,.22);
+      --sbItemActive:rgba(79,70,229,.46);
+      --sbStroke:rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+    a{color:inherit;text-decoration:none}
+
+    /* ===== Layout ===== */
+    .layout{display:flex;min-height:100vh}
+
+    /* ===== Sidebar (chuẩn CCDC) ===== */
+    .sidebar{
+      width:290px;background:linear-gradient(180deg,var(--sb),var(--sb2));
+      color:#fff;position:fixed;inset:0 auto 0 0;padding:12px;overflow:auto
+    }
+    .brandBox{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 10px 12px;border-bottom:1px solid var(--sbStroke);margin-bottom:10px
+    }
+    .brandBox .logo{
+      width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.10);
+      display:grid;place-items:center;font-weight:800;font-size:16px;
+    }
+    .brandBox .t{font-weight:800;letter-spacing:.2px;font-size:14px;line-height:1.2}
+    .brandBox .sub{font-size:11px;color:rgba(154,168,194,.9);margin-top:2px}
+
+    .sb-group{
+      font-size:11px;color:rgba(154,168,194,.95);
+      margin:12px 0 8px;padding:0 6px;letter-spacing:.25px;text-transform:uppercase;
+    }
+    .sb-item{
+      display:flex;align-items:center;gap:10px;
+      color:rgba(229,231,235,.92);
+      background:var(--sbItem);
+      padding:9px 10px;border-radius:12px;margin-bottom:6px;
+      border:1px solid transparent;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+    }
+    .sb-item:hover{background:var(--sbItemHover);border-color:rgba(79,70,229,.22);transform:translateY(-1px)}
+    .sb-item.active{background:var(--sbItemActive);border-color:rgba(79,70,229,.25);color:#fff}
+    .sb-ico{
+      width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);
+      display:grid;place-items:center;font-size:12px;flex:0 0 20px
+    }
+    .sb-label{font-weight:650;font-size:13px;letter-spacing:.1px}
+
+    /* ===== CCDC dropdown ===== */
+    .ccdc-wrap{
+      border-radius:12px;overflow:hidden;margin-top:10px;
+      background:rgba(255,255,255,.035);
+      border:1px solid rgba(255,255,255,.04);
+    }
+    .ccdc-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:8px 10px;background:rgba(255,255,255,.055);
+      cursor:pointer;user-select:none;transition:background .15s ease;
+    }
+    .ccdc-head:hover{background:rgba(255,255,255,.07)}
+    .ccdc-head .left{
+      display:flex;align-items:center;gap:8px;font-weight:700;
+      color:rgba(229,231,235,.92);letter-spacing:.15px;font-size:13px
+    }
+    .ccdc-head .caret{
+      width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid rgba(148,163,184,.95);
+      transition:transform .18s ease
+    }
+    .ccdc-head.open .caret{transform:rotate(180deg)}
+    .ccdc-body{padding:6px 8px 8px;display:none}
+    .ccdc-body.open{display:block}
+
+    .unit-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+    .unit-item{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:7px 10px;border-radius:10px;
+      background:rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.05);
+      color:rgba(229,231,235,.9);
+      cursor:pointer;font-size:12.5px;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+    }
+    .unit-item:hover{background:rgba(79,70,229,.20);border-color:rgba(79,70,229,.20);transform:translateY(-1px)}
+    .unit-name{font-weight:650;letter-spacing:.15px}
+    .badge{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}
+
+    /* ===== Content ===== */
+    .content{
+      margin-left:290px;
+      width:calc(100% - 290px);
+      padding:16px 18px 40px;
+    }
+    .wrap{max-width:none;margin:0;padding:0}
+
+    /* ===== Header ===== */
+    header{
+      position:sticky;top:0;z-index:10;
+      background:#fff;border:1px solid var(--line);
+      border-radius:14px;box-shadow:var(--shadow);
+      padding:14px 16px;
+      margin-bottom:12px;
+    }
+    .topbar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+    h1{margin:0;font-size:clamp(18px,2vw,22px);color:var(--brand)}
+    .searchbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .searchbar input{min-width:240px;flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+    button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+    .b1{background:var(--accent);color:#fff}
+    .b2{background:#eef1f6;color:#0f172a}
+    .b3{background:#f7f8fb}
+
+    /* ===== Cards + Forms ===== */
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin:12px 0}
+    .card .body{padding:18px}
+    .card h2{margin:0 0 10px;font-size:18px}
+    .help{font-size:12px;color:var(--muted)}
+    .hide{display:none !important;}
+
+    label{font-size:13px;color:var(--muted);display:block;margin:10px 0 6px}
+    input[type=text], input[type=date], textarea, input[type=number]{
+      width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px
+    }
+    textarea{min-height:88px;resize:vertical}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .row4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    @media (max-width:900px){.row,.row3,.row4{grid-template-columns:1fr}}
+
+    .tag{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fafbff}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+    /* ===== Planbar + Table ===== */
+    .planbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 16px}
+    .planbar input[type=number], .planbar select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+    .soft{color:#6b7280}
+    .linklike{cursor:pointer;text-decoration:underline}
+
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+    table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px;min-width:920px}
+    thead th{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line)}
+    th,td{
+      padding:12px 10px;vertical-align:top;color:#0f172a;
+      border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);
+      white-space:normal;word-break:break-word
+    }
+    thead th:first-child, tbody td:first-child{border-left:1px solid var(--grid)}
+    tbody tr:nth-child(odd){background:#fafcff}
+    tbody tr:hover{background:#f4f6ff}
+
+    /* Columns */
+    th.col-sel,td.col-sel{width:52px;text-align:center}
+    th.col-stt,td.col-stt{width:60px;text-align:center}
+    th.col-ten,td.col-ten{width:340px}
+    th.col-ma,td.col-ma{width:200px}
+    th.col-tn,td.col-tn{width:480px}
+    th.col-type,td.col-type{width:220px}
+    th.col-cyc,td.col-cyc{width:180px}
+    th.col-last,td.col-last{width:200px}
+    th.col-next,td.col-next{width:220px}
+    th.col-status,td.col-status{width:170px}
+    th.col-act,td.col-act{width:260px}
+
+    .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
+    .pill.kd{background:#ecfeff}
+    .pill.hc{background:#f0fdf4}
+    .pill.tn{background:#fff7ed}
+    .status{font-weight:800}
+    .ok{color:var(--ok)}
+    .warn{color:var(--warn)}
+    .bad{color:var(--bad)}
+    .muted2{color:#64748b;font-size:12px;margin-top:4px}
+
+    /* ===== Modal ===== */
+    .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:10000}
+    .modal .box{width:min(560px,92vw);background:#fff;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow);padding:16px}
+    .modal .box h3{margin:0 0 10px;font-size:18px}
+    .modal .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width:700px){.modal .row2{grid-template-columns:1fr}}
+    .modal .actions{justify-content:flex-end;margin-top:12px}
+
+    @media print{
+      .sidebar, header,.actions,.planbar,.searchbar{display:none!important}
+      body{background:#fff}
+      .card{border:0;box-shadow:none;margin:0}
+      table{min-width:100%}
+      thead th{position:static}
+    }
+  </style>
+</head>
+
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR (chuẩn CCDC) -->
+  <aside class="sidebar">
+    <div class="brandBox">
+      <div class="logo">📋</div>
+      <div>
+        <div class="t">KIỂM ĐỊNH THIẾT BỊ</div>
+        <div class="sub">Menu danh mục</div>
+      </div>
+    </div>
+
+    <div class="sb-group">TỔNG QUAN</div>
+    <a class="sb-item" href="dashboard.html"><div class="sb-ico">📊</div><div class="sb-label">Dashboard toàn nhà máy</div></a>
+
+    <div class="sb-group">DANH MỤC</div>
+    <a class="sb-item active" href="equipment_ptn.html"><div class="sb-ico">🔬</div><div class="sb-label">Thiết bị Phòng thí nghiệm</div></a>
+    <a class="sb-item" href="equipment_meter.html"><div class="sb-ico">⚡</div><div class="sb-label">Thiết bị đo đếm điện năng</div></a>
+    <a class="sb-item" href="equipment_safety_at.html"><div class="sb-ico">🦺</div><div class="sb-label">Thiết bị An toàn – ATLĐ</div></a>
+<a class="sb-item" href="equipment_tt02.html"><div class="sb-ico">📜</div><div class="sb-label">Thiết bị theo Thông tư 02</div></a>
+    <a class="sb-item" href="equipment_nghiemngat.html"><div class="sb-ico">⚠️</div><div class="sb-label">Thiết bị yêu cầu nghiêm ngặt</div></a>
+
+    <!-- Dropdown CCDC -->
+    <div class="ccdc-wrap">
+      <div class="ccdc-head open" id="ccdcHead" onclick="toggleCCDC()">
+        <div class="left">
+          <span style="width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);display:grid;place-items:center">🧰</span>
+          <span>CCDC</span>
+        </div>
+        <div class="caret"></div>
+      </div>
+      <div class="ccdc-body open" id="ccdcBody">
+        <a class="unit-item" href="ccdc.html"><span class="unit-name">Mở Danh mục CCDC</span><span class="badge">↗</span></a>
+        <div class="unit-list">
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">TND</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">SCD</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">KTAT</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">PXVH</span><span class="badge">•</span></a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div class="wrap">
+
+      <!-- HEADER -->
+      <header>
+        <div class="topbar">
+          <h1>🔬 Thiết bị Phòng thí nghiệm – Danh mục & Kế hoạch</h1>
+          <div class="searchbar">
+            <button class="b1" onclick="openFormForNew()">+ Thêm mới</button>
+
+            <!-- ✅ NÚT NHẬP EXCEL -->
+            <button class="b3" onclick="importExcel()">+ Thêm mới từ Excel</button>
+
+            <input id="q" type="text" placeholder="Tìm theo tên / mã / ghi chú...">
+            <button class="b3" onclick="exportCSV()">Xuất CSV</button>
+            <button class="b2" onclick="clearAll()">Xoá tất cả</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- TABLE -->
+      <section class="card">
+        <div class="body">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <h2 style="margin:0">Danh mục thiết bị</h2>
+            <div class="help">Dashboard sẽ tổng hợp từ danh mục này (key: dm_thiet_bi_v1).</div>
+          </div>
+
+          <div class="planbar">
+            <span class="soft">Kế hoạch năm:</span>
+            <input id="planYear" type="number" style="width:110px">
+            <select id="planType">
+              <option value="kd">Kiểm định</option>
+              <option value="hc">Hiệu chuẩn</option>
+              <option value="tn">Thử nghiệm</option>
+            </select>
+            <label class="soft" style="display:flex;align-items:center;gap:6px">
+              <input id="onlySelected" type="checkbox"> Chỉ các mục đã chọn
+            </label>
+            <button class="b1" onclick="exportPlanExcel()">Xuất kế hoạch (Excel)</button>
+            <button class="b2" onclick="exportPlanPDF()">Xuất kế hoạch (PDF)</button>
+            <span class="soft">|</span>
+            <span class="linklike soft" onclick="toggleSelectAll(true)">Chọn tất cả</span>
+            <span class="soft">/</span>
+            <span class="linklike soft" onclick="toggleSelectAll(false)">Bỏ chọn</span>
+          </div>
+
+          <div class="table-wrap">
+            <table id="tbl">
+              <thead>
+                <tr>
+                  <th class="col-sel">Chọn</th>
+                  <th class="col-stt">STT</th>
+                  <th class="col-ten">Tên thiết bị</th>
+                  <th class="col-ma">Mã thiết bị</th>
+                  <th class="col-tn">Tính năng / đặc trưng</th>
+                  <th class="col-type">Loại áp dụng</th>
+                  <th class="col-cyc">Chu kỳ (tháng)</th>
+                  <th class="col-last">Gần nhất</th>
+                  <th class="col-next">Kế hoạch tiếp theo</th>
+                  <th class="col-status">Trạng thái</th>
+                  <th class="col-act">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- FORM (ẩn mặc định) -->
+      <section class="card hide" id="formCard">
+        <div class="body">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <h2 id="formTitle" style="margin:0">Thêm / Cập nhật thiết bị</h2>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="b2" onclick="closeForm()">Đóng</button>
+              <button class="b3" onclick="resetForm()">Làm mới</button>
+            </div>
+          </div>
+          <div class="help">Nhập thông tin, chọn loại (Kiểm định/Hiệu chuẩn/Thử nghiệm), đặt chu kỳ (tháng) & ngày gần nhất. Kế hoạch tự tính.</div>
+
+          <input type="hidden" id="editingIndex" value="-1">
+
+          <div class="row4">
+            <div><label>Tên thiết bị</label><input id="ten" type="text" placeholder="VD: Máy đo điện trở cách điện 5kV"></div>
+            <div><label>Mã thiết bị</label><input id="ma" type="text" placeholder="VD: PTN/TB/01"></div>
+            <div><label>Số lượng</label><input id="soLuong" type="number" min="1" step="1" placeholder="1"></div>
+            <div><label>Nơi thực hiện</label><input id="noiThucHien" type="text" placeholder="VD: PTN / Trung tâm KĐ-HC..."></div>
+          </div>
+
+          <label>Nội dung thực hiện</label>
+          <input id="noiDung" type="text" placeholder="VD: Hiệu chuẩn định kỳ theo TCVN/IEC...">
+
+          <label>Tính năng kỹ thuật / đặc trưng đo lường</label>
+          <textarea id="tinhNang" placeholder="Mô tả ngắn gọn thông số chính, dải đo, cấp chính xác..."></textarea>
+
+          <label>Loại áp dụng</label>
+          <div class="row3">
+            <div class="tag"><input id="hasKD" type="checkbox"> <b>Kiểm định</b></div>
+            <div class="tag"><input id="hasHC" type="checkbox"> <b>Hiệu chuẩn</b></div>
+            <div class="tag"><input id="hasTN" type="checkbox"> <b>Thử nghiệm</b></div>
+          </div>
+
+          <div class="row3" style="margin-top:8px">
+            <div>
+              <label>Chu kỳ KD (tháng)</label><input id="ckKD" type="number" min="0" step="1" placeholder="12">
+              <label>Ngày KD gần nhất</label><input id="lastKD" type="date">
+            </div>
+            <div>
+              <label>Chu kỳ HC (tháng)</label><input id="ckHC" type="number" min="0" step="1" placeholder="12">
+              <label>Ngày HC gần nhất</label><input id="lastHC" type="date">
+            </div>
+            <div>
+              <label>Chu kỳ TN (tháng)</label><input id="ckTN" type="number" min="0" step="1" placeholder="12">
+              <label>Ngày TN gần nhất</label><input id="lastTN" type="date">
+            </div>
+          </div>
+
+          <div class="row">
+            <div><label>Ghi chú</label><input id="note" type="text" placeholder="Ghi chú (không bắt buộc)"></div>
+          </div>
+
+          <div class="actions">
+            <button class="b1" onclick="save()" title="Ctrl + Enter">💾 Lưu</button>
+            <button class="b3" onclick="saveAndNew()">Lưu & Thêm mới</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16a34a;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(2,8,23,.25);font:600 14px/1.2 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:9999;"></div>
+
+    <!-- MODAL xác nhận kiểm định -->
+    <div id="modalKD" class="modal">
+      <div class="box">
+        <h3>✔ Xác nhận kiểm định</h3>
+        <div class="row2">
+          <div>
+            <label>Ngày kiểm định (thực tế)</label>
+            <input id="kdDate" type="date">
+          </div>
+          <div>
+            <label>Kết quả</label>
+            <select id="kdResult">
+              <option value="dat">Đạt</option>
+              <option value="khongdat">Không đạt</option>
+            </select>
+          </div>
+        </div>
+        <label style="margin-top:10px">Tệp biên bản / chứng nhận (tùy chọn)</label>
+        <input id="kdFile" type="file">
+        <div class="actions">
+          <button class="b2" onclick="closeKD()">Hủy</button>
+          <button class="b1" onclick="applyKD()">Lưu xác nhận</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ✅ input ẩn để chọn file Excel -->
+<input id="excelFileImport" type="file" accept=".xlsx,.xls" style="display:none">
+
+<script>
+  // Cấu hình cho app.js dùng chung
+  window.APP_CONFIG = {
+    key: "dm_thiet_bi_v1",
+    title: "Thiết bị PTN",
+    groupId: "ptn",
+    meteringFields: false
+  };
+
+  function toggleCCDC(){
+    document.getElementById('ccdcHead').classList.toggle('open');
+    document.getElementById('ccdcBody').classList.toggle('open');
+  }
+
+  function openForm(){
+    document.getElementById('formCard').classList.remove('hide');
+    setTimeout(()=>document.getElementById('formCard').scrollIntoView({behavior:'smooth', block:'start'}), 50);
+  }
+  function closeForm(){ document.getElementById('formCard').classList.add('hide'); }
+  function openFormForNew(){
+    if(typeof window.newItem === 'function') window.newItem();
+    document.getElementById('formTitle').textContent = 'Thêm mới thiết bị';
+    openForm();
+  }
+
+  // Tự mở form khi bấm Sửa (app.js set editingIndex)
+  (function observeEditingIndex(){
+    const el = document.getElementById('editingIndex');
+    if(!el) return;
+    let last = el.value;
+    setInterval(()=>{
+      if(el.value !== last){
+        last = el.value;
+        const idx = Number(last || -1);
+        if(idx >= 0){
+          document.getElementById('formTitle').textContent = 'Cập nhật thiết bị';
+          openForm();
+        }
+      }
+    }, 250);
+  })();
+
+  /* =========================================================
+     ✅ IMPORT EXCEL -> Thêm mới hàng loạt (không phá app.js)
+     - Bắt buộc: Tên thiết bị + Mã thiết bị
+     - Bỏ qua mã trùng
+  ========================================================= */
+  function importExcel(){
+    if(typeof XLSX === "undefined"){
+      alert("Chưa tải được thư viện XLSX (cần internet).");
+      return;
+    }
+    const inp = document.getElementById("excelFileImport");
+    inp.value = "";
+    inp.click();
+  }
+
+  document.getElementById("excelFileImport").addEventListener("change", async (e)=>{
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+
+    try{
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, {type:"array"});
+
+      const KEY = (window.APP_CONFIG && window.APP_CONFIG.key) ? window.APP_CONFIG.key : "dm_thiet_bi_v1";
+
+      // Load dữ liệu hiện có
+      let items = [];
+      try{
+        const raw = localStorage.getItem(KEY);
+        items = raw ? JSON.parse(raw) : [];
+        if(!Array.isArray(items)) items = [];
+      }catch(_){ items = []; }
+
+      const norm = (s)=>String(s||"").trim().toLowerCase();
+      const existsMa = (ma)=> items.some(it => norm(it.ma) === norm(ma));
+
+      const pick = (row, keys)=>{
+        for(const k of keys){
+          if(row[k] !== undefined && String(row[k]).trim() !== "") return row[k];
+          const kk = Object.keys(row).find(x => x.toLowerCase() === String(k).toLowerCase());
+          if(kk && String(row[kk]).trim() !== "") return row[kk];
+        }
+        return "";
+      };
+
+      const toISO = (v)=>{
+        const s = String(v||"").trim();
+        if(!s && typeof v !== "number") return "";
+        if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+
+        const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if(m){
+          const dd = String(m[1]).padStart(2,"0");
+          const mm = String(m[2]).padStart(2,"0");
+          return `${m[3]}-${mm}-${dd}`;
+        }
+
+        // Excel serial date number
+        if(typeof v === "number"){
+          const d = XLSX.SSF.parse_date_code(v);
+          if(d && d.y && d.m && d.d){
+            const mm = String(d.m).padStart(2,"0");
+            const dd = String(d.d).padStart(2,"0");
+            return `${d.y}-${mm}-${dd}`;
+          }
+        }
+
+        const d = new Date(s);
+        if(String(d)==="Invalid Date") return "";
+        return d.toISOString().slice(0,10);
+      };
+
+      const uid = ()=> (crypto && crypto.randomUUID) ? crypto.randomUUID() : ("id_"+Math.random().toString(16).slice(2));
+
+      let added = 0, skipped = 0, total = 0;
+
+      for(const shName of wb.SheetNames){
+        const ws = wb.Sheets[shName];
+        if(!ws) continue;
+
+        const rows = XLSX.utils.sheet_to_json(ws, {defval:""});
+        if(!rows.length) continue;
+
+        for(const r of rows){
+          const ten = pick(r, ["Tên thiết bị","Ten","Tên","Thiết bị"]);
+          const ma  = pick(r, ["Mã thiết bị","Ma","Mã","Code"]);
+          if(!ten || !ma) continue;
+
+          total++;
+          if(existsMa(ma)){ skipped++; continue; }
+
+          const it = {
+            id: uid(),
+            ten: String(ten).trim(),
+            ma: String(ma).trim(),
+            soLuong: Number(pick(r, ["Số lượng","SoLuong","SL"]) || 1) || 1,
+            noiThucHien: String(pick(r, ["Nơi thực hiện","NoiThucHien"]) || "").trim(),
+            noiDung: String(pick(r, ["Nội dung thực hiện","NoiDung","Nội dung"]) || "").trim(),
+            tinhNang: String(pick(r, ["Tính năng","Tính năng / đặc trưng","TinhNang","Đặc trưng"]) || "").trim(),
+            note: String(pick(r, ["Ghi chú","Note","GhiChu"]) || "").trim(),
+
+            hasKD: toBool(pick(r, ["Kiểm định","KD","hasKD"])),
+            hasHC: toBool(pick(r, ["Hiệu chuẩn","HC","hasHC"])),
+            hasTN: toBool(pick(r, ["Thử nghiệm","TN","hasTN"])),
+
+            ckKD: Number(pick(r, ["Chu kỳ KD (tháng)","ckKD","Chu kỳ KD"]) || 0) || 0,
+            ckHC: Number(pick(r, ["Chu kỳ HC (tháng)","ckHC","Chu kỳ HC"]) || 0) || 0,
+            ckTN: Number(pick(r, ["Chu kỳ TN (tháng)","ckTN","Chu kỳ TN"]) || 0) || 0,
+
+            lastKD: toISO(pick(r, ["Ngày KD gần nhất","lastKD","Gần nhất KD"])),
+            lastHC: toISO(pick(r, ["Ngày HC gần nhất","lastHC","Gần nhất HC"])),
+            lastTN: toISO(pick(r, ["Ngày TN gần nhất","lastTN","Gần nhất TN"])),
+          };
+
+          // Nếu Excel không có cột KD/HC/TN thì suy luận theo chu kỳ > 0
+          if(!it.hasKD && it.ckKD > 0) it.hasKD = true;
+          if(!it.hasHC && it.ckHC > 0) it.hasHC = true;
+          if(!it.hasTN && it.ckTN > 0) it.hasTN = true;
+
+          items.push(it);
+          added++;
+        }
+      }
+
+      localStorage.setItem(KEY, JSON.stringify(items));
+
+      // gọi render của app.js nếu có
+      if(typeof window.render === "function") window.render();
+
+      // toast đẹp nếu app.js có toast
+      if(typeof window.toast === "function") window.toast(`Nhập Excel xong: +${added} | Bỏ qua trùng mã: ${skipped}`);
+      else alert(`Nhập Excel xong: +${added} | Bỏ qua trùng mã: ${skipped}`);
+
+    }catch(err){
+      console.error(err);
+      alert("Lỗi khi nhập Excel. Bạn kiểm tra file và tên cột.");
+    }
+  });
+
+  function toBool(v){
+    if(v===true) return true;
+    const s = String(v||"").trim().toLowerCase();
+    if(!s) return false;
+    return ["1","true","yes","y","x","✓","check","checked","có","co","đúng","dung"].includes(s);
+  }
+</script>
+
+<!-- Giữ nguyên app.js của bạn -->
+<script src="app.js" defer></script>
+</body>
+</html>

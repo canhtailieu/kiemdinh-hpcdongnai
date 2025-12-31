@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard Kiểm định</title>
+  <style>
+    :root{
+      --bg:#f6f8fb;--card:#fff;--text:#0f172a;--muted:#667085;--accent:#4f46e5;
+      --ok:#16a34a;--warn:#ea580c;--bad:#dc2626;--line:#e6e8ee;--grid:#edf1f6;--shadow:0 10px 30px rgba(2,8,23,.06);
+
+      /* Sidebar theme (chuẩn giống CCDC) */
+      --sb:#0b1220;
+      --sb2:#0f1b2d;
+      --sbText:#e5e7eb;
+      --sbMuted:#9aa8c2;
+      --sbItem:rgba(255,255,255,.045);
+      --sbItemHover:rgba(79,70,229,.22);
+      --sbItemActive:rgba(79,70,229,.46);
+      --sbStroke:rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    a{color:inherit;text-decoration:none}
+    .layout{display:flex;min-height:100vh}
+
+    /* ===== Sidebar (chuẩn) ===== */
+    .sidebar{
+      width:290px;background:linear-gradient(180deg,var(--sb),var(--sb2));
+      color:#fff;position:fixed;inset:0 auto 0 0;padding:12px;overflow:auto
+    }
+    .brand{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 10px 12px;border-bottom:1px solid var(--sbStroke);margin-bottom:10px
+    }
+    .brand .logo{
+      width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.10);
+      display:grid;place-items:center;font-weight:800;font-size:16px;
+    }
+    .brand .t{font-weight:800;letter-spacing:.2px;font-size:14px;line-height:1.2}
+    .brand .sb-sub{font-size:11px;color:rgba(154,168,194,.9);margin-top:2px}
+
+    .sb-group{
+      font-size:11px;color:rgba(154,168,194,.95);
+      margin:12px 0 8px;padding:0 6px;letter-spacing:.25px;text-transform:uppercase;
+    }
+    .sb-item{
+      display:flex;align-items:center;gap:10px;
+      color:rgba(229,231,235,.92);
+      background:var(--sbItem);
+      padding:9px 10px;border-radius:12px;margin-bottom:6px;
+      border:1px solid transparent;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+    }
+    .sb-item:hover{
+      background:var(--sbItemHover);
+      border-color:rgba(79,70,229,.22);
+      transform:translateY(-1px);
+    }
+    .sb-item.active{
+      background:var(--sbItemActive);
+      border-color:rgba(79,70,229,.25);
+      color:#fff;
+    }
+    .sb-ico{
+      width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);
+      display:grid;place-items:center;font-size:12px;flex:0 0 20px
+    }
+    .sb-label{font-weight:650;font-size:13px;letter-spacing:.1px}
+
+    /* ===== CCDC dropdown ===== */
+    .ccdc-wrap{
+      border-radius:12px;overflow:hidden;margin-top:10px;
+      background:rgba(255,255,255,.035);
+      border:1px solid rgba(255,255,255,.04);
+    }
+    .ccdc-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:8px 10px;background:rgba(255,255,255,.055);
+      cursor:pointer;user-select:none;transition:background .15s ease;
+    }
+    .ccdc-head:hover{background:rgba(255,255,255,.07)}
+    .ccdc-head .left{
+      display:flex;align-items:center;gap:8px;font-weight:700;
+      color:rgba(229,231,235,.92);letter-spacing:.15px;font-size:13px
+    }
+    .ccdc-head .caret{
+      width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid rgba(148,163,184,.95);
+      transition:transform .18s ease
+    }
+    .ccdc-head.open .caret{transform:rotate(180deg)}
+    .ccdc-body{padding:6px 8px 8px;display:none}
+    .ccdc-body.open{display:block}
+
+    .unit-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+    .unit-item{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:7px 10px;border-radius:10px;
+      background:rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.05);
+      color:rgba(229,231,235,.9);
+      cursor:pointer;text-decoration:none;font-size:12.5px;
+      transition:background .15s ease, border-color .15s ease, transform .12s ease;
+    }
+    .unit-item:hover{background:rgba(79,70,229,.20);border-color:rgba(79,70,229,.20);transform:translateY(-1px)}
+    .unit-item.active{background:rgba(79,70,229,.42);border-color:rgba(79,70,229,.35);color:#fff}
+    .unit-name{font-weight:650;letter-spacing:.15px}
+    .badge{
+      font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;
+      background:rgba(255,255,255,.14);color:#fff;white-space:nowrap
+    }
+    .unit-add{margin-top:6px;display:flex;justify-content:flex-end}
+    .plus{
+      width:28px;height:28px;border-radius:10px;border:1px solid rgba(255,255,255,.20);
+      background:rgba(255,255,255,.10);color:#fff;font-weight:800;cursor:pointer;
+      transition:background .15s ease, transform .12s ease
+    }
+    .plus:hover{background:rgba(79,70,229,.32);transform:translateY(-1px)}
+
+    /* ===== Content ===== */
+    .content{margin-left:290px;width:calc(100% - 290px);padding:18px 18px 40px}
+    header{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
+    header .top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+    h1{margin:0;font-size:20px;color:#0f172a}
+    .sub{color:var(--muted);font-size:12px;margin-top:6px}
+
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+    @media(max-width:1000px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:640px){.grid{grid-template-columns:1fr}}
+    .card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px}
+    .kpi{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .kpi .label{font-size:12px;color:var(--muted)}
+    .kpi .value{font-size:26px;font-weight:800}
+    .pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#fafbff}
+    .pill.ok{color:var(--ok)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)}
+
+    .section{margin-top:14px}
+    .section h2{margin:0 0 10px;font-size:16px}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:separate;border-spacing:0;min-width:920px}
+    th,td{padding:10px 10px;border-bottom:1px solid var(--grid);border-right:1px solid var(--grid);vertical-align:top}
+    th:first-child,td:first-child{border-left:1px solid var(--grid)}
+    thead th{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line);font-size:12px;color:#334155;text-align:left}
+    tbody tr:nth-child(odd){background:#fafcff}
+    tbody tr:hover{background:#f4f6ff}
+    .muted{color:var(--muted);font-size:12px}
+    .status{font-weight:800}
+    .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+    .link{color:#1d4ed8;text-decoration:underline;cursor:pointer}
+    .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    button{border:0;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
+    .b1{background:var(--accent);color:#fff}
+    .b2{background:#eef1f6;color:#0f172a}
+    .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    select,input{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR (ghép đúng chuẩn như hình) -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">📋</div>
+      <div>
+        <div class="t">KIỂM ĐỊNH THIẾT BỊ</div>
+        <div class="sb-sub">Menu danh mục</div>
+      </div>
+    </div>
+
+    <div class="sb-group">TỔNG QUAN</div>
+    <a class="sb-item active" href="dashboard.html">
+      <div class="sb-ico">📊</div>
+      <div class="sb-label">Dashboard toàn nhà máy</div>
+    </a>
+
+    <div class="sb-group">DANH MỤC</div>
+    <a class="sb-item" href="equipment_ptn.html"><div class="sb-ico">🔬</div><div class="sb-label">Thiết bị Phòng thí nghiệm</div></a>
+    <a class="sb-item" href="equipment_meter.html"><div class="sb-ico">⚡</div><div class="sb-label">Thiết bị đo đếm điện năng</div></a>
+
+    <!-- bạn tạo sau thì giữ alert, còn nghiêm ngặt thì bỏ alert -->
+    <a class="sb-item" href="equipment_safety_at.html"><div class="sb-ico">🦺</div><div class="sb-label">Thiết bị An toàn – ATLĐ</div></a>
+    <a class="sb-item" href="equipment_tt02.html"><div class="sb-ico">📜</div><div class="sb-label">Thiết bị theo Thông tư 02</div></a>
+    <!-- ✅ LINK THẬT: bỏ onclick alert -->
+    <a class="sb-item" href="equipment_nghiemngat.html"><div class="sb-ico">⚠️</div><div class="sb-label">Thiết bị yêu cầu nghiêm ngặt</div></a>
+
+    <!-- CCDC dropdown (đúng chuẩn) -->
+    <div class="ccdc-wrap">
+      <div class="ccdc-head open" id="ccdcHead" onclick="toggleCCDC()">
+        <div class="left">
+          <span style="width:20px;height:20px;border-radius:8px;background:rgba(255,255,255,.09);display:grid;place-items:center">🧰</span>
+          <span>CCDC</span>
+        </div>
+        <div class="caret"></div>
+      </div>
+
+      <div class="ccdc-body open" id="ccdcBody">
+        <a class="unit-item" href="ccdc.html">
+          <span class="unit-name">Mở Danh mục CCDC</span>
+          <span class="badge">↗</span>
+        </a>
+
+        <div class="unit-list" id="unitListDash">
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">TND</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">SCD</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">KTAT</span><span class="badge">•</span></a>
+          <a class="unit-item" href="ccdc.html"><span class="unit-name">PXVH</span><span class="badge">•</span></a>
+        </div>
+
+        <div class="unit-add">
+          <button class="plus" title="Thêm (chỉ UI mẫu ở dashboard)" onclick="alert('Dashboard chỉ tổng hợp cảnh báo. Thêm phòng ban tại trang CCDC nhé!')">+</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content">
+    <header>
+      <div class="top">
+        <div>
+          <h1>📊 Dashboard Kiểm định</h1>
+          <div class="sub">Tự tổng hợp từ các danh mục (PTN, đo đếm, nghiêm ngặt...). Không nhập liệu tại đây.</div>
+        </div>
+        <div class="right">
+          <button class="b2" onclick="refresh()">🔄 Làm mới</button>
+          <button class="b1" onclick="openOverdue()">❌ Xem danh sách quá hạn</button>
+        </div>
+      </div>
+
+      <div class="filters" style="margin-top:12px">
+        <span class="muted">Nhóm:</span>
+        <select id="groupFilter" onchange="refresh()">
+          <option value="all">Tất cả</option>
+          <option value="ptn">PTN</option>
+          <option value="meter">Đo đếm</option>
+          <option value="nghiemngat">Nghiêm ngặt</option>
+        </select>
+
+        <span class="muted">Mốc cảnh báo (ngày):</span>
+        <input id="warnDays" type="number" min="1" step="1" value="30" style="width:110px" onchange="refresh()">
+
+        <span class="muted">Tìm:</span>
+        <input id="q" type="text" placeholder="Tên / Mã / ghi chú..." oninput="refresh()" style="min-width:260px;flex:1">
+      </div>
+    </header>
+
+    <!-- KPI -->
+    <div class="grid">
+      <div class="card"><div class="kpi"><div><div class="label">Tổng thiết bị</div><div class="value" id="kpiTotal">0</div></div><span class="pill">Toàn nhà máy</span></div></div>
+      <div class="card"><div class="kpi"><div><div class="label">Quá hạn</div><div class="value" id="kpiBad">0</div></div><span class="pill bad">❌ Quá hạn</span></div></div>
+      <div class="card"><div class="kpi"><div><div class="label">Sắp đến hạn</div><div class="value" id="kpiWarn">0</div></div><span class="pill warn">⚠️ ≤ mốc</span></div></div>
+      <div class="card"><div class="kpi"><div><div class="label">OK</div><div class="value" id="kpiOk">0</div></div><span class="pill ok">✅ OK</span></div></div>
+    </div>
+
+    <!-- By group -->
+    <div class="section">
+      <div class="card">
+        <h2 style="margin:0 0 10px;font-size:16px">Theo nhóm</h2>
+        <div id="byGroup" class="muted">—</div>
+      </div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="section">
+      <div class="card">
+        <h2 style="margin:0 0 10px;font-size:16px">Danh sách cảnh báo nhanh</h2>
+        <div class="muted" style="margin-bottom:8px">Hiển thị các mục quá hạn và sắp đến hạn (ưu tiên sớm nhất).</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:120px">Nhóm</th>
+                <th style="width:320px">Tên thiết bị</th>
+                <th style="width:180px">Mã</th>
+                <th style="width:160px">Đến hạn gần nhất</th>
+                <th style="width:180px">Trạng thái</th>
+                <th style="width:180px">Mở danh mục</th>
+              </tr>
+            </thead>
+            <tbody id="alertTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/** ===== CONFIG: thêm nhóm mới ở đây ===== */
+const SOURCES = [
+  { id:'ptn',       name:'PTN',        key:'dm_thiet_bi_v1',          page:'equipment_ptn.html' },
+  { id:'meter',     name:'Đo đếm',     key:'dm_meter_v1',             page:'equipment_meter.html' },
+  // ✅ Nghiêm ngặt: key theo file equipment_nghiemngat.html mình làm: equipment_nghiemngat_v1
+  { id:'nghiemngat',name:'Nghiêm ngặt',key:'equipment_nghiemngat_v1', page:'equipment_nghiemngat.html' },
+];
+
+/** ===== Sidebar dropdown ===== */
+function toggleCCDC(){
+  document.getElementById('ccdcHead').classList.toggle('open');
+  document.getElementById('ccdcBody').classList.toggle('open');
+}
+
+/** ===== Helpers ===== */
+function loadKey(key){
+  try{
+    const raw = localStorage.getItem(key);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ console.error(e); return []; }
+}
+
+function addMonths(s,m){
+  if(!s || !m || m<=0) return "";
+  const d = new Date(s+"T00:00:00");
+  if(isNaN(d)) return "";
+  const day = d.getDate();
+  d.setMonth(d.getMonth()+Number(m));
+  if(d.getDate()<day) d.setDate(0);
+  return d.toISOString().slice(0,10);
+}
+
+/** ===== Chuẩn hóa: lấy (name, ma, note) và hạn WORST cho mọi loại dữ liệu ===== */
+function getDisplay(it){
+  // PTN/meter: ten/ma/note
+  const name = it.ten ?? it.name ?? "";
+  const ma = it.ma ?? it.code ?? "";
+  const note = it.note ?? it.ghiChu ?? it.note2 ?? "";
+  return {name, ma, note};
+}
+
+// PTN/meter theo cơ chế hasKD/hasHC/hasTN
+function calcNext_PTN_Meter(it){
+  return {
+    kd: it.hasKD ? addMonths(it.lastKD, it.ckKD) : "",
+    hc: it.hasHC ? addMonths(it.lastHC, it.ckHC) : "",
+    tn: it.hasTN ? addMonths(it.lastTN, it.ckTN) : ""
+  };
+}
+function nextWorstDate_PTN_Meter(n){
+  const l=[n.kd,n.hc,n.tn].filter(Boolean).map(d=>new Date(d+"T00:00:00"));
+  if(!l.length) return "";
+  l.sort((a,b)=>a-b);
+  return l[0].toISOString().slice(0,10);
+}
+
+// Nghiêm ngặt: dùng trường next (mm/yyyy) hoặc last+cycle nếu cần
+function myToDate(my){
+  if(!my) return null;
+  my = (""+my).trim();
+  // accept mm/yyyy or yyyy-mm or yyyy/mm
+  let m = my.match(/^(\d{2})\/(\d{4})$/);
+  if(m) return new Date(+m[2], +m[1]-1, 1);
+  m = my.match(/^(\d{4})[-\/](\d{1,2})$/);
+  if(m){
+    const yy=+m[1], mm=+m[2];
+    if(mm>=1 && mm<=12) return new Date(yy, mm-1, 1);
+  }
+  return null;
+}
+function myToISO(my){
+  const d = myToDate(my);
+  if(!d) return "";
+  const mm = String(d.getMonth()+1).padStart(2,"0");
+  return `${d.getFullYear()}-${mm}-01`;
+}
+function addMonthsMY(lastMY, cycle){
+  const d = myToDate(lastMY);
+  if(!d) return "";
+  const m = Number(cycle||0);
+  if(!m) return "";
+  const nd = new Date(d.getFullYear(), d.getMonth()+m, 1);
+  const mm = String(nd.getMonth()+1).padStart(2,"0");
+  return `${nd.getFullYear()}-${mm}-01`;
+}
+
+function calcWorst(it, sourceId){
+  // Nếu là nghiêm ngặt: ưu tiên it.next (mm/yyyy)
+  if(sourceId === 'nghiemngat'){
+    const direct = myToISO(it.next);
+    if(direct) return direct;
+    // fallback: last + cycle (tháng)
+    const by = addMonthsMY(it.last, it.cycle);
+    return by || "";
+  }
+
+  // PTN/meter: dùng hasKD/HC/TN
+  const next = calcNext_PTN_Meter(it);
+  return nextWorstDate_PTN_Meter(next);
+}
+
+function classify(worstISO, warnDays){
+  if(!worstISO) return 'none';
+  const t=new Date(); t.setHours(0,0,0,0);
+  const d=new Date(worstISO+"T00:00:00");
+  const diff=(d-t)/(1000*3600*24);
+  if(diff<0) return 'bad';
+  if(diff<=warnDays) return 'warn';
+  return 'ok';
+}
+
+function statusLabel(cls){
+  if(cls==='bad') return '<span class="status bad">Quá hạn</span>';
+  if(cls==='warn') return '<span class="status warn">Sắp đến hạn</span>';
+  if(cls==='ok') return '<span class="status ok">OK</span>';
+  return '<span class="muted">—</span>';
+}
+
+/** ===== Build combined list ===== */
+function buildAll(){
+  const gf = document.getElementById('groupFilter').value;
+  const warnDays = Number(document.getElementById('warnDays').value || 30);
+  const q = (document.getElementById('q').value||'').toLowerCase();
+
+  let all=[];
+  for(const s of SOURCES){
+    if(gf!=='all' && s.id!==gf) continue;
+    const data = loadKey(s.key);
+    data.forEach((it, idx)=>{
+      const disp = getDisplay(it);
+      const blob = [
+        disp.name, disp.ma, disp.note,
+        it.noiDung, it.noiThucHien, it.tinhNang, it.spec,
+        it.group, it.unit
+      ].join(' ').toLowerCase();
+
+      if(q && !blob.includes(q)) return;
+
+      const worstISO = calcWorst(it, s.id);
+      const cls = classify(worstISO, warnDays);
+
+      all.push({
+        groupId:s.id, groupName:s.name, page:s.page,
+        idx, it,
+        disp,
+        worstISO,
+        cls
+      });
+    });
+  }
+  return {all, warnDays};
+}
+
+function refresh(){
+  const {all, warnDays} = buildAll();
+
+  // KPI
+  const total = all.length;
+  const bad = all.filter(x=>x.cls==='bad').length;
+  const warn = all.filter(x=>x.cls==='warn').length;
+  const ok = all.filter(x=>x.cls==='ok').length;
+  document.getElementById('kpiTotal').textContent = total;
+  document.getElementById('kpiBad').textContent = bad;
+  document.getElementById('kpiWarn').textContent = warn;
+  document.getElementById('kpiOk').textContent = ok;
+
+  // By group
+  const by = {};
+  for(const x of all){
+    by[x.groupId] ||= {name:x.groupName,total:0,bad:0,warn:0,ok:0};
+    by[x.groupId].total++;
+    by[x.groupId][x.cls] = (by[x.groupId][x.cls]||0)+1;
+  }
+  const lines = Object.values(by).map(g=>{
+    return `• <b>${g.name}</b>: Tổng <b>${g.total}</b> — OK <b>${g.ok||0}</b> | ⚠️ <b>${g.warn||0}</b> | ❌ <b>${g.bad||0}</b>`;
+  }).join('<br>');
+  document.getElementById('byGroup').innerHTML = lines || '—';
+
+  // Alerts
+  const sortKey = (x)=>{
+    const p = x.cls==='bad' ? 0 : x.cls==='warn' ? 1 : 2;
+    const d = x.worstISO ? new Date(x.worstISO+'T00:00:00').getTime() : 9999999999999;
+    return [p, d];
+  };
+  const alerts = all
+    .filter(x=>x.cls==='bad' || x.cls==='warn')
+    .sort((a,b)=>{
+      const A=sortKey(a), B=sortKey(b);
+      if(A[0]!==B[0]) return A[0]-B[0];
+      return A[1]-B[1];
+    })
+    .slice(0, 60);
+
+  const tb = document.getElementById('alertTbody');
+  tb.innerHTML = alerts.map(x=>`
+    <tr>
+      <td><b>${x.groupName}</b></td>
+      <td><b>${(x.disp.name||'')}</b><div class="muted">${(x.disp.note||'')}</div></td>
+      <td>${(x.disp.ma||'')}</td>
+      <td>${x.worstISO ? x.worstISO : '<span class="muted">—</span>'}</td>
+      <td>${statusLabel(x.cls)} <div class="muted">Mốc cảnh báo: ${warnDays} ngày</div></td>
+      <td><a class="link" href="${x.page}">Mở ${x.groupName}</a></td>
+    </tr>
+  `).join('') || `<tr><td colspan="6" class="muted">Không có cảnh báo.</td></tr>`;
+}
+
+function openOverdue(){
+  document.getElementById('q').value = '';
+  refresh();
+  window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'});
+}
+
+// Tô active theo URL
+document.querySelectorAll('.sb-item').forEach(a=>{
+  const href = (a.getAttribute('href')||'').split('#')[0];
+  if(href && location.pathname.endsWith(href)) a.classList.add('active');
+});
+
+window.addEventListener('load', refresh);
+</script>
+</body>
+</html>
